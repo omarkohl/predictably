@@ -1,0 +1,201 @@
+# Predictably: requirements
+
+A web app for meetups. Participants answer questions on their phone and predict
+the answers of the other participants. After the reveal, everyone sees all
+answers, all predictions, and how well each person predicted.
+
+Origin: a meetup about Newcomb's paradox. The tool is general: one deployment
+is used for many groups, sessions, and questions.
+
+## Core user flow
+
+### Concepts
+
+- **Session**: one group on one evening. It has a title, 1–N questions
+  (optimized for 1–3), and a list of person names.
+- **Question**: single choice only. Title, optional Markdown description
+  (collapsible on the phone), 2–8 options with short labels. Option order is
+  fixed.
+- **Session states**: Draft → Open → Ended → Revealed.
+
+| State    | Participants                     | Admin                                                         |
+| -------- | -------------------------------- | ------------------------------------------------------------- |
+| Draft    | Link shows "not open yet"        | Edit everything                                               |
+| Open     | Answer and predict               | Fix text of questions/options only. Add/delete persons        |
+| Ended    | Read-only                        | Can go back to Open                                           |
+| Revealed | See all answers and predictions  | Can go back to Ended (hides results again)                    |
+
+### Admin
+
+1. Log in with the password from env var `ADMIN_PASSWORD`. Signed session
+   cookie.
+2. Home page: list of all sessions, newest first, with state and date.
+   Actions: create, duplicate, delete (confirmation, cascade delete).
+3. Duplicate copies questions, options, and names. It does not copy answers or
+   predictions. Use it to change the structure of an Open session.
+4. Create a session: title, questions, options, names. Then set it to Open.
+5. Overview (live, polling every 2–3 s): per person two checks,
+   "answered" and "predicted". A hint if a person predicted only some people
+   ("predicted 8 of 19"). Values are hidden.
+6. "Show values" per person shows the data, with the warning "You are a
+   participant. This shows the data of X before the reveal."
+7. Add persons at any time while Open. Delete a person with a confirmation
+   dialog; cascade delete all related data. Release a claimed name (for
+   example, the person changed phone).
+8. End the session at any time, also if some persons are not done.
+9. Reveal to all with one button.
+10. The admin participates as a normal person: they open the participant link
+    and claim their own name. The admin cookie and the participant cookie are
+    separate.
+11. Admin UI is mobile-first.
+
+### Participant
+
+1. Open the shared link. One link per session, shown as QR code and as a short
+   code that is easy to type (for example `example.org/k7m2p`, no ambiguous
+   characters such as `0/O`, `1/l/I`). The code is unique and never reused.
+2. Welcome screen. It says: "After the reveal, all answers and predictions are
+   visible to the group."
+3. Select own name from the list. The server sets a cookie and the name is
+   claimed. Other devices cannot select a claimed name.
+4. **Step 1, answer:** answer all questions. Edit freely, then lock ("this is
+   final").
+5. **Step 2, predict:** one screen per question, one card per person.
+   **[NEEDS PROTOTYPE]** card density on a small phone.
+   - Only persons with a locked answer appear. Own name is excluded.
+   - Order: random per predictor, stable across reloads. Persons who lock their
+     answer later are added at the end.
+   - Default: uniform distribution.
+   - Progress line: "12 of 19 persons changed from default".
+   - Drafts are saved on the server (debounced, about 1 s), so a reload does
+     not lose data.
+   - Lock at any time. The predictor can stop early when tired; they are then
+     marked as done, with a hint.
+   - If some persons did not lock their answer yet, locking shows a warning:
+     "5 persons did not answer yet. Your predictions about them will be
+     missing." Recommended action: wait.
+6. **After own lock:** if new persons become available, a banner shows "2 new
+   persons to predict". The predictor can add predictions only for the new
+   persons. Locked predictions stay locked. This stops when the session is
+   Ended.
+7. **After the reveal:** results page (see Results UI).
+
+### Prediction sliders
+
+Follow [`PREDICTION-SLIDERS.md`](PREDICTION-SLIDERS.md). Summary of the rules:
+
+- Each option has a slider and a number field (percent). Two or more sliders
+  per person, also for binary questions.
+- Each value has a `touched` flag. After each edit, the rest
+  (`100 − sum of touched`) is split evenly over the untouched values
+  (auto-distribute, live during a drag).
+- If the total is not 100% (tolerance 0.001), show a warning and a
+  **Normalize** button. Never rescale without the click. Lock is not possible
+  until all totals are 100%.
+- Untouched values are faded.
+- Use `decimal.js`. Do not round in state, only in the display.
+- Use the "suggested change" column of section 6, not the quirks:
+  apply on blur only if the text changed, auto-distribute after an option is
+  removed, a per-person "clear" action, clamp during typing.
+- Persist only touched values. Run auto-distribute after load.
+
+### Scoring
+
+- Multi-class Brier score per prediction: `Σ (p_option − outcome_option)²`,
+  outcome 1 for the real answer, 0 for the others. Range 0 (perfect) to 2.
+- Personal score: mean over all scored predictions, over all questions. Lower
+  is better.
+- Only **locked** data counts. Unlocked drafts are discarded when the session
+  ends.
+- A person without a locked answer is not a prediction target. No one is
+  scored on them.
+- A person without locked predictions has no score and is not ranked.
+- A missing prediction about an available target counts as **uniform**. This
+  includes targets who locked their answer after the predictor locked.
+- Reference line: the score of a uniform guess (for example 0.5 for 2 options).
+- "Most predictable person": the mean score that others got on predictions
+  about that person.
+
+### Results UI
+
+Summary first, details on request. This applies to participants and to the
+admin. **[NEEDS PROTOTYPE]** the summary/drill-down structure.
+
+- Summary: own score, rank ("3 of 12"), reference line, answer distribution
+  per question.
+- Drill-down: own predictions vs. real answers, sorted by worst error; all
+  answers; all predictions of all persons; predictions about oneself.
+
+### Beamer view
+
+- URL: `<session link>/screen`. No login.
+- Before the reveal: title, large QR code, short code, names with the two
+  checks. Polling.
+- After the reveal: answer distribution per question, rank list with the
+  reference line, "most predictable person". Change pages with arrow keys or
+  click.
+- No admin controls on this view.
+
+## Technical requirements
+
+- **Name:** repository, Go module, and Docker image are `predictably`.
+- **Language:** UI in English only.
+- **Size:** no limit on persons per session. Design the UI for 5–30 persons.
+
+- **Backend:** Go, one binary. JSON API. React build embedded with `embed`.
+- **Storage:** SQLite, one file in a Docker volume (`DATA_DIR`).
+- **Frontend:** React, Vite, TypeScript (`strict`), Tailwind CSS, `decimal.js`.
+  Mobile-first.
+- **Live updates:** polling every 2–3 s. No WebSockets or SSE.
+- **Deployment:** one multi-stage `Dockerfile`, one container. Env vars
+  `ADMIN_PASSWORD`, `DATA_DIR`. No TLS in the app (reverse proxy does TLS).
+- **Quality:** catch as many errors as possible with automated tools.
+  - Lint: `golangci-lint` (strict config), ESLint with `typescript-eslint`
+    strict and type-checked rules.
+  - Format: `gofmt`/`gofumpt`, Prettier. CI fails on unformatted code.
+  - Tests: Go unit tests, frontend unit tests (slider rules, scoring). Use the
+    acceptance examples of [`PREDICTION-SLIDERS.md`](PREDICTION-SLIDERS.md) section 5 as tests.
+- **GitHub:** Actions CI on each push and PR. Release Docker images to GHCR on
+  a version tag. Dependabot for Go modules, npm, Docker, and GitHub Actions.
+  Security updates enabled.
+
+## Edge cases
+
+- Person arrives late: admin adds them while Open. Existing locks stay. Others
+  can add predictions for them via the "new persons" banner; else uniform
+  applies. To keep a latecomer out of scoring, the admin does not add them.
+- Person changes phone or clears cookies: admin releases the name.
+- Person never answers: not a prediction target; not scored on.
+- Person answers but never locks predictions: not ranked; others are still
+  scored on predictions about them.
+- Admin ends the session while some persons are not done: only locked data
+  counts.
+- Admin fixes a typo in an Open session: allowed. Structural changes
+  (add/remove question or option) are not allowed while Open; use duplicate.
+- Admin deletes a person with data: confirmation dialog, then cascade delete.
+- Session link not found or deleted: neutral "Session not found" page.
+- Draft session link: "not open yet" page.
+- Phone reload or sleep: drafts are on the server, no data loss.
+
+## Explicit non-goals
+
+- Personal links or per-person QR codes.
+- Real authentication for participants (beyond the name-claim cookie).
+- Anonymous mode or hidden results after the reveal.
+- Per-person reveal.
+- An "exclude person from scoring" function.
+- Question types other than single choice. Images or file uploads.
+- Log score.
+- Automatic data deletion, archive state.
+- WebSockets or SSE.
+- TLS in the app.
+- An "I am participant X" setting in the admin view.
+
+## Open questions
+
+### Tag index
+
+- [NEEDS PROTOTYPE] Results UI: summary/drill-down structure.
+- [NEEDS PROTOTYPE] Prediction cards: density of many slider cards on a small
+  phone.
+- [DEFERRED] JSON/CSV export of a session.
