@@ -60,13 +60,21 @@ is used for many groups, sessions, and questions.
    claimed. Other devices cannot select a claimed name.
 4. **Step 1, answer:** answer all questions. Edit freely, then lock ("this is
    final").
-5. **Step 2, predict:** one screen per question, one card per person.
-   **[NEEDS PROTOTYPE]** card density on a small phone.
+5. **Step 2, predict:** per question, one person per screen (prototype C,
+   see [Prototypes](#prototypes)).
+   - Header: question tabs, question title, one progress segment per person
+     (current, changed, default). Tap a segment to jump to that person.
+   - Body: large name, "How did X answer?", one large slider per option with
+     the value as large text. Quick buttons: "Likely <option>" (80% on it, the
+     rest split evenly) per option, and "No idea" (uniform, marked as
+     changed).
+   - Footer: "Back", "Next: <name>" (on the last person: "Next question", then
+     "Lock predictions"), and "I'm tired, lock now (N left at default)".
+   - "Next" is disabled while the total is not 100%.
    - Only persons with a locked answer appear. Own name is excluded.
    - Order: random per predictor, stable across reloads. Persons who lock their
      answer later are added at the end.
    - Default: uniform distribution.
-   - Progress line: "12 of 19 persons changed from default".
    - Drafts are saved on the server (debounced, about 1 s), so a reload does
      not lose data.
    - Lock at any time. The predictor can stop early when tired; they are then
@@ -87,7 +95,8 @@ is used for many groups, sessions, and questions.
 Follow [`PREDICTION-SLIDERS.md`](PREDICTION-SLIDERS.md). Summary of the rules:
 
 - Each option has a slider and a number field (percent). Two or more sliders
-  per person, also for binary questions.
+  per person, also for binary questions. In the one-person layout, the large
+  value text is the number field (tap to type), styled as text.
 - Each value has a `touched` flag. After each edit, the rest
   (`100 − sum of touched`) is split evenly over the untouched values
   (auto-distribute, live during a drag).
@@ -121,12 +130,16 @@ Follow [`PREDICTION-SLIDERS.md`](PREDICTION-SLIDERS.md). Summary of the rules:
 ### Results UI
 
 Summary first, details on request. This applies to participants and to the
-admin. **[NEEDS PROTOTYPE]** the summary/drill-down structure.
+admin. Three tabs (prototype B, see [Prototypes](#prototypes)):
 
-- Summary: own score, rank ("3 of 12"), reference line, answer distribution
-  per question.
-- Drill-down: own predictions vs. real answers, sorted by worst error; all
-  answers; all predictions of all persons; predictions about oneself.
+- **Me** (default): score, rank, uniform reference; the 3 biggest misses and
+  the 3 best calls; a button to all own predictions (opens own person page).
+- **Group**: answer distribution per question, full ranking (own row
+  highlighted), most and least predictable person.
+- **People**: list of all persons sorted by rank, with their answers, rank and
+  score. Tap a person: their answers with the mean probability the group gave
+  each real answer; their predictions about everyone, per question, as
+  distribution bars with the real answer marked and the Brier score.
 
 ### Beamer view
 
@@ -192,7 +205,14 @@ admin. **[NEEDS PROTOTYPE]** the summary/drill-down structure.
 
 ### Tag index
 
-- [NEEDS PROTOTYPE] Results UI: summary/drill-down structure.
-- [NEEDS PROTOTYPE] Prediction cards: density of many slider cards on a small
-  phone.
 - [DEFERRED] JSON/CSV export of a session.
+
+## Prototypes
+
+Design canvas (private, owner only):
+https://claude.ai/code/artifact/714c70f0-f75f-490e-968a-7d160c5b6660
+
+- Prediction entry: **C · One person at a time** chosen over full cards (A)
+  and compact rows (B).
+- Results: **B · Tabs** chosen over summary with sections (A) and leaderboard
+  first (C).
