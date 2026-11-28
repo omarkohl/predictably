@@ -1,6 +1,9 @@
 import type {
   ErrorResponse,
+  JoinRequest,
   LoginRequest,
+  ParticipantSession,
+  ReleaseRequest,
   Session,
   SessionInput,
   SessionList,
@@ -39,6 +42,22 @@ async function call(method: Method, path: string, body?: unknown): Promise<Respo
   });
 }
 
+async function refusal(res: Response): Promise<RefusedError> {
+  const body = (await res.json()) as ErrorResponse;
+  return new RefusedError(body.error, res.status);
+}
+
+async function participant(method: Method, path: string, body?: unknown): Promise<Response> {
+  const res = await call(method, path, body);
+  if (res.ok) {
+    return res;
+  }
+  if (res.status === 400 || res.status === 404 || res.status === 409) {
+    throw await refusal(res);
+  }
+  throw unexpected(res);
+}
+
 async function admin(method: Method, path: string, body?: unknown): Promise<Response> {
   const res = await call(method, path, body);
   if (res.ok) {
@@ -48,8 +67,7 @@ async function admin(method: Method, path: string, body?: unknown): Promise<Resp
     throw new NotLoggedInError();
   }
   if (res.status === 400 || res.status === 404 || res.status === 409) {
-    const refusal = (await res.json()) as ErrorResponse;
-    throw new RefusedError(refusal.error, res.status);
+    throw await refusal(res);
   }
   throw unexpected(res);
 }
@@ -121,4 +139,25 @@ export async function changeState(code: string, from: string, state: string): Pr
   const request: StateChange = { from, state };
   const res = await admin("POST", `${sessionPath(code)}/state`, request);
   return (await res.json()) as Session;
+}
+
+export async function releaseName(code: string, personId: number): Promise<Session> {
+  const request: ReleaseRequest = { personId };
+  const res = await admin("POST", `${sessionPath(code)}/release`, request);
+  return (await res.json()) as Session;
+}
+
+function publicPath(code: string): string {
+  return `/api/sessions/${encodeURIComponent(code)}`;
+}
+
+export async function viewSession(code: string): Promise<ParticipantSession> {
+  const res = await participant("GET", publicPath(code));
+  return (await res.json()) as ParticipantSession;
+}
+
+export async function joinSession(code: string, personId: number): Promise<ParticipantSession> {
+  const request: JoinRequest = { personId };
+  const res = await participant("POST", `${publicPath(code)}/join`, request);
+  return (await res.json()) as ParticipantSession;
 }

@@ -160,6 +160,9 @@ interface Props {
   initial: SessionDraft;
   lock?: FormLock;
   onDirtyChange?: (dirty: boolean) => void;
+  claimed?: ReadonlySet<number>;
+  /** Resolves to the message to show, or null when the name is free again. */
+  onRelease?: (personId: number) => Promise<string | null>;
   submitLabel: string;
   busyLabel: string;
   /** Resolves to the message to show, or null when there is nothing to show. */
@@ -170,6 +173,8 @@ export function SessionForm({
   initial,
   lock = "none",
   onDirtyChange,
+  claimed = new Set(),
+  onRelease,
   submitLabel,
   busyLabel,
   onSubmit,
@@ -181,6 +186,9 @@ export function SessionForm({
   const [newName, setNewName] = useState("");
   const [nameError, setNameError] = useState<string | null>(null);
   const [removing, setRemoving] = useState<PersonDraft | null>(null);
+  const [releasing, setReleasing] = useState<{ id: number; name: string } | null>(null);
+  const [releaseBusy, setReleaseBusy] = useState(false);
+  const [releaseError, setReleaseError] = useState<string | null>(null);
   const focusAfterRender = useRef<string | null>(null);
   const structureLocked = lock !== "none";
   const readOnly = lock === "all";
@@ -240,6 +248,19 @@ export function SessionForm({
   function removePerson(key: string) {
     setDraft((d) => ({ ...d, persons: d.persons.filter((x) => x.key !== key) }));
     focusAfterRender.current = `${prefix}-new-person`;
+  }
+
+  async function release(person: { id: number }) {
+    if (onRelease === undefined) return;
+    setReleaseBusy(true);
+    setReleaseError(null);
+    const message = await onRelease(person.id);
+    setReleaseBusy(false);
+    if (message === null) {
+      setReleasing(null);
+    } else {
+      setReleaseError(message);
+    }
   }
 
   async function submit(event: SyntheticEvent) {
@@ -331,6 +352,9 @@ export function SessionForm({
             </h2>
             <p className="text-sm text-slate-600">
               Everyone who takes part, you too if you play along.
+              {claimed.size > 0 &&
+                !readOnly &&
+                " “Release” frees a name chosen on a phone, for example when someone changes phones."}
             </p>
           </div>
           {draft.persons.length > 0 && (
@@ -352,6 +376,23 @@ export function SessionForm({
                     onKeyDown={blockSubmitOnEnter}
                     className={`${inputStyle} flex-1`}
                   />
+                  {!readOnly &&
+                    onRelease !== undefined &&
+                    p.id !== undefined &&
+                    claimed.has(p.id) && (
+                      <button
+                        type="button"
+                        aria-label={`Release ${p.name}’s name`}
+                        onClick={() => {
+                          if (p.id === undefined) return;
+                          setReleaseError(null);
+                          setReleasing({ id: p.id, name: p.name });
+                        }}
+                        className="h-11 shrink-0 rounded-lg border border-slate-300 px-3 text-sm font-medium text-slate-700"
+                      >
+                        Release
+                      </button>
+                    )}
                   {!readOnly && (
                     <IconButton
                       id={id(p.key, "remove")}
@@ -427,6 +468,25 @@ export function SessionForm({
             {busy ? busyLabel : submitLabel}
           </button>
         </div>
+      )}
+      {releasing !== null && (
+        <ConfirmDialog
+          title={`Release ${releasing.name}’s name?`}
+          confirmLabel="Release name"
+          tone="primary"
+          busy={releaseBusy}
+          error={releaseError}
+          onConfirm={() => {
+            void release(releasing);
+          }}
+          onCancel={() => {
+            setReleasing(null);
+          }}
+        >
+          The phone that chose {releasing.name} can no longer act as {releasing.name}. The name can
+          then be chosen again, for example on a new phone. Nothing {releasing.name} entered is
+          deleted.
+        </ConfirmDialog>
       )}
       {removing !== null && (
         <ConfirmDialog

@@ -53,6 +53,9 @@ func (s *server) routes() []route {
 		{"DELETE /api/admin/sessions/{code}", s.deleteSession},
 		{"POST /api/admin/sessions/{code}/duplicate", s.duplicateSession},
 		{"POST /api/admin/sessions/{code}/state", s.changeState},
+		{"POST /api/admin/sessions/{code}/release", s.releaseName},
+		{"GET /api/sessions/{code}", s.participantSession},
+		{"POST /api/sessions/{code}/join", s.join},
 	}
 }
 
@@ -93,6 +96,10 @@ func (s *server) writeError(w http.ResponseWriter, err error) {
 		s.writeJSON(w, http.StatusUnauthorized, ErrorResponse{Error: err.Error()})
 	case errors.Is(err, app.ErrNotFound):
 		s.writeJSON(w, http.StatusNotFound, ErrorResponse{Error: app.ErrNotFound.Error()})
+	case errors.Is(err, domain.ErrUnknownPerson):
+		s.writeJSON(w, http.StatusNotFound, ErrorResponse{Error: domain.ErrUnknownPerson.Error()})
+	case errors.Is(err, domain.ErrNotOpen), errors.Is(err, domain.ErrNameTaken), errors.Is(err, domain.ErrAlreadyJoined):
+		s.writeJSON(w, http.StatusConflict, ErrorResponse{Error: conflictMessage(err)})
 	case errors.Is(err, domain.ErrNotEditable):
 		s.writeJSON(w, http.StatusConflict, ErrorResponse{Error: domain.ErrNotEditable.Error()})
 	case errors.Is(err, domain.ErrStateChange):
@@ -117,4 +124,13 @@ func invalidMessage(err error) string {
 	var invalid domain.InvalidError
 	errors.As(err, &invalid)
 	return invalid.Error()
+}
+
+func conflictMessage(err error) string {
+	for _, known := range []error{domain.ErrNotOpen, domain.ErrNameTaken, domain.ErrAlreadyJoined} {
+		if errors.Is(err, known) {
+			return known.Error()
+		}
+	}
+	return "conflict"
 }
