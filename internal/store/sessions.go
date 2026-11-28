@@ -111,17 +111,21 @@ func (s *Store) UpdateSession(ctx context.Context, code string,
 		if err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, "UPDATE session SET title = ?, state = ? WHERE id = ?",
-			next.Title, string(next.State), current.ID); err != nil {
-			return fmt.Errorf("update session: %w", err)
-		}
-		if err := writeContent(ctx, tx, current, next); err != nil {
+		if err := writeSession(ctx, tx, current, next); err != nil {
 			return err
 		}
 		updated, err = loadSession(ctx, tx, code)
 		return err
 	})
 	return updated, err
+}
+
+func writeSession(ctx context.Context, q querier, current, next domain.Session) error {
+	if err := exec(ctx, q, "UPDATE session SET title = ?, state = ? WHERE id = ?",
+		next.Title, string(next.State), current.ID); err != nil {
+		return err
+	}
+	return writeContent(ctx, q, current, next)
 }
 
 // writeContent compares against current, so change must not reach its answer maps.

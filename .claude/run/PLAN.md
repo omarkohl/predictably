@@ -30,9 +30,7 @@ Rules for every step:
 - [x] 7a Prediction domain and API: slider math in `web/src/domain/sliders.ts`, stored order seed, drafts and lock on the server.
 - [x] 7b Prediction screen: Layout C, debounced drafts, lock with confirmation and the "not answered" warning.
 - [x] 8 After the lock: waiting screen with checks, "N new persons" banner, add-only lock for late persons.
-- [ ] 9 **Admin overview.** Per person: answered and predicted checks, "predicted 8 of 19" hint,
-      polling every 2–3 s. "Show values" per person with the participant warning. End the session at
-      any time; unlocked drafts are discarded for scoring.
+- [x] 9 Admin overview: live checks and "predicted N of M", "Show values" with the warning, end at any time.
 - [ ] 10 **Scoring and the Me tab.** Domain: multi-class Brier, missing prediction about an
       available target = uniform, targets without a locked answer excluded, predictors without
       locked predictions unranked, mean per person, ranking, uniform reference, "most predictable".
