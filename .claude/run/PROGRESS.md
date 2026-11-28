@@ -1,6 +1,6 @@
 # Progress (older entries: jj history)
 
-Next: step 7.
+Next: step 7b.
 
 ## Facts for later steps
 
@@ -94,6 +94,30 @@ Next: step 7.
   links open in a new tab), `components/ParticipantFrame.tsx`, `pages/AnswerStep.tsx`
   (`AnswerStep`, `AnswersLocked` placeholder that step 7 replaces). The participant page polls
   while Draft or Open; a refused draft reloads the view and remounts `AnswerStep`.
+- Predictions (7a): `domain.Predictions{Values map[PredictionKey]string, LockedAt}` (only
+  touched values, decimal strings in percent, `^\d{1,3}(\.\d{1,30})?$`, 0-100). Not part of the
+  Session aggregate: `Store.Predictions(personID)` and `Store.UpdatePredictions(code, device,
+  change)`, which writes only that predictor's changed rows. Table `prediction` (migration 0005,
+  cascades on both persons, question, option), `person.predictions_locked_at`,
+  `person.order_seed` (16 random bytes set by `app.LockAnswers`). `domain.PredictionTargets`:
+  others with locked answers; those locked at or before the predictor's own answer lock sorted
+  by sha256(seed‖varint(id)), later ones appended in lock order. Errors: `ErrAnswersNotLocked`
+  and `ErrPredictionsLocked` → 409. API `POST /api/sessions/{code}/prediction
+  {targetId, questionId, values:[{optionId, probability}]}` (replaces that person+question;
+  empty = clear), `POST .../lock-predictions {predictions}` (replaces all, checks every total
+  with big.Rat and tolerance 0.001; same lock again = 200, different = 409). View fields
+  `targets` (ordered IDs), `notAnswered`, `predictions` (own only), `predictionsLocked`.
+- Web slider domain `web/src/domain/sliders.ts`: `Distribution` (one `{probability: Decimal,
+  touched}` per option), `uniform`, `setValue` (clamps), `autoDistribute`, `normalize`, `clear`,
+  `likely`, `noIdea`, `isComplete`, `total`, `touchedValues`/`fromTouched`, `shown` (2 decimals),
+  `parsePercent` (while typing; null = not parsable), `parseOnBlur(atFocus, draft)` (null =
+  unchanged, do not apply), `wire` (decimal string for the API; always send through it).
+- For 7b: client calls (`savePrediction`, `lockPredictions`) are not written yet. `DraftSync`
+  keys are numbers: for prediction drafts use one key per target+question (e.g. a string key;
+  widen `DraftSync`) and add the ~1 s debounce. Lock sends the full set of touched values. The
+  view loads own predictions whenever the own answers are locked (so `predictionsLocked` holds
+  even with no targets) and lists them sorted by target, question, option. `AnswersLocked` in
+  `web/src/pages/AnswerStep.tsx` is the placeholder the prediction screen replaces.
 - `make dev` still has no seed data ("one session in each state"); add it once participants exist.
 
 ## Questions (owner)
@@ -153,6 +177,10 @@ Next: step 7.
   set of answers so a lost draft cannot change what was confirmed; a repeated identical lock
   succeeds (retries), a different one is 409. The description is collapsed ("Details") by
   default. Raw HTML in Markdown is dropped (its text remains), images are not shown.
+- Predictions: §5 example 8 follows the §6 suggestion (clamp while typing), so 120 becomes
+  100. "Likely X" = 80% on X, rest even, all touched; "No idea" = uniform, all touched. Order
+  cut-off for "added at the end" is the predictor's own answer lock. A prediction lock with
+  nothing set is allowed (all uniform). The step was split into 7a (domain + API) and 7b (UI).
 - Migration `0002_sessions.sql` was added instead of editing 0001, so dev databases migrate.
 
 ## Not done, not fixed

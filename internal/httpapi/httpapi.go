@@ -58,6 +58,8 @@ func (s *server) routes() []route {
 		{"POST /api/sessions/{code}/join", s.join},
 		{"POST /api/sessions/{code}/answer", s.saveAnswer},
 		{"POST /api/sessions/{code}/lock-answers", s.lockAnswers},
+		{"POST /api/sessions/{code}/prediction", s.savePredictionDraft},
+		{"POST /api/sessions/{code}/lock-predictions", s.lockPredictions},
 	}
 }
 
@@ -103,7 +105,7 @@ func (s *server) writeError(w http.ResponseWriter, err error) {
 	case errors.Is(err, domain.ErrNotJoined):
 		s.writeJSON(w, http.StatusForbidden, ErrorResponse{Error: domain.ErrNotJoined.Error()})
 	case errors.Is(err, domain.ErrNotOpen), errors.Is(err, domain.ErrNameTaken), errors.Is(err, domain.ErrAlreadyJoined),
-		errors.Is(err, domain.ErrAnswersLocked):
+		errors.Is(err, domain.ErrAnswersLocked), errors.Is(err, domain.ErrAnswersNotLocked), errors.Is(err, domain.ErrPredictionsLocked):
 		s.writeJSON(w, http.StatusConflict, ErrorResponse{Error: conflictMessage(err)})
 	case errors.Is(err, domain.ErrNotEditable):
 		s.writeJSON(w, http.StatusConflict, ErrorResponse{Error: domain.ErrNotEditable.Error()})
@@ -132,7 +134,10 @@ func invalidMessage(err error) string {
 }
 
 func conflictMessage(err error) string {
-	for _, known := range []error{domain.ErrNotOpen, domain.ErrNameTaken, domain.ErrAlreadyJoined, domain.ErrAnswersLocked} {
+	for _, known := range []error{
+		domain.ErrNotOpen, domain.ErrNameTaken, domain.ErrAlreadyJoined, domain.ErrAnswersLocked,
+		domain.ErrAnswersNotLocked, domain.ErrPredictionsLocked,
+	} {
 		if errors.Is(err, known) {
 			return known.Error()
 		}
