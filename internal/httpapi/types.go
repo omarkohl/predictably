@@ -49,8 +49,9 @@ type Option struct {
 }
 
 type Person struct {
-	ID   int64  `json:"id"`
-	Name string `json:"name"`
+	ID      int64  `json:"id"`
+	Name    string `json:"name"`
+	Claimed bool   `json:"claimed"`
 }
 
 type StateChange struct {
@@ -80,4 +81,28 @@ type OptionInput struct {
 type PersonInput struct {
 	ID   int64  `json:"id,omitempty"`
 	Name string `json:"name"`
+}
+
+type ReleaseRequest struct {
+	PersonID int64 `json:"personId"`
+}
+
+// ParticipantSession is all a participant sees; meId is 0 until this device
+// has chosen a name.
+type ParticipantSession struct {
+	Code    string              `json:"code"`
+	Title   string              `json:"title"`
+	State   string              `json:"state"`
+	Persons []ParticipantPerson `json:"persons"`
+	MeID    int64               `json:"meId"`
+}
+
+type ParticipantPerson struct {
+	ID    int64  `json:"id"`
+	Name  string `json:"name"`
+	Taken bool   `json:"taken"`
+}
+
+type JoinRequest struct {
+	PersonID int64 `json:"personId"`
 }

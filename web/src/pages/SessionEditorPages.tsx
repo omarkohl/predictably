@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
-import { changeState, createSession, getSession, RefusedError, updateSession } from "../api/client";
+import {
+  changeState,
+  createSession,
+  getSession,
+  RefusedError,
+  releaseName,
+  updateSession,
+} from "../api/client";
 import type { Session } from "../api/types.gen";
 import { Icon } from "../components/icons";
 import {
@@ -156,6 +163,19 @@ export function EditSessionPage() {
           initial={draftFromSession(session)}
           lock={locks[session.state] ?? "all"}
           onDirtyChange={onDirtyChange}
+          claimed={new Set(session.persons.filter((p) => p.claimed).map((p) => p.id))}
+          onRelease={async (personId) => {
+            try {
+              setSession(await releaseName(session.code, personId));
+            } catch (err) {
+              return failureMessage(
+                admin,
+                err,
+                "Could not release the name: the server is not reachable.",
+              );
+            }
+            return null;
+          }}
           submitLabel="Save changes"
           busyLabel="Saving…"
           onSubmit={async (input) => {

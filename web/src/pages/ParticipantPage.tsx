@@ -1,0 +1,251 @@
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { Link, useParams } from "react-router";
+
+import { joinSession, RefusedError, viewSession } from "../api/client";
+import type { ParticipantPerson, ParticipantSession } from "../api/types.gen";
+import { ConfirmDialog } from "../components/ConfirmDialog";
+
+const pollMs = 3000;
+
+type Load =
+  | { kind: "loading" }
+  | { kind: "not-found" }
+  | { kind: "failed" }
+  | { kind: "ready"; session: ParticipantSession };
+
+async function fetchLoad(code: string): Promise<Load> {
+  try {
+    return { kind: "ready", session: await viewSession(code) };
+  } catch (err) {
+    return err instanceof RefusedError && err.status === 404
+      ? { kind: "not-found" }
+      : { kind: "failed" };
+  }
+}
+
+function Frame({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-4 py-8 text-slate-900">
+      <title>{`${title} · Predictably`}</title>
+      <p className="font-bold text-indigo-600">Predictably</p>
+      {children}
+    </main>
+  );
+}
+
+export function ParticipantPage() {
+  const { code = "" } = useParams();
+  const [load, setLoad] = useState<Load>({ kind: "loading" });
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let current = true;
+    void fetchLoad(code).then((next) => {
+      if (current) setLoad(next);
+    });
+    return () => {
+      current = false;
+    };
+  }, [code, attempt]);
+
+  const waiting =
+    load.kind === "ready" &&
+    (load.session.state === "draft" || (load.session.state === "open" && load.session.meId === 0));
+  // After the first load, a failed poll keeps the last view: phones on patchy
+  // wifi would otherwise lose an open dialog.
+  const refreshQuietly = useCallback(() => {
+    void fetchLoad(code).then((next) => {
+      if (next.kind !== "failed") setLoad(next);
+    });
+  }, [code]);
+
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setInterval(refreshQuietly, pollMs);
+    return () => {
+      clearInterval(timer);
+    };
+  }, [waiting, refreshQuietly]);
+
+  if (load.kind === "loading") {
+    return (
+      <Frame title="Loading">
+        <p className="text-slate-600">Loading…</p>
+      </Frame>
+    );
+  }
+  if (load.kind === "not-found") {
+    return (
+      <Frame title="Session not found">
+        <h1 className="text-3xl font-bold tracking-tight">Session not found</h1>
+        <p className="text-slate-700">
+          There is no session with the code <span className="font-mono">{code}</span>. Check the
+          code with your host.
+        </p>
+        <Link
+          to="/"
+          className="flex h-12 items-center justify-center rounded-lg border border-slate-300 font-semibold text-slate-700"
+        >
+          Enter another code
+        </Link>
+      </Frame>
+    );
+  }
+  if (load.kind === "failed") {
+    return (
+      <Frame title="Not reachable">
+        <p role="alert" className="font-medium text-red-700">
+          Could not reach the server. Check your connection.
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            setAttempt((n) => n + 1);
+          }}
+          className="h-12 rounded-lg border border-slate-300 font-semibold text-slate-700"
+        >
+          Try again
+        </button>
+      </Frame>
+    );
+  }
+
+  const session = load.session;
+  const me = session.persons.find((p) => p.id === session.meId);
+  if (session.state === "draft") {
+    return (
+      <Frame title="Not open yet">
+        <h1 className="text-3xl font-bold tracking-tight">Not open yet</h1>
+        <p className="text-lg font-medium break-words">{session.title}</p>
+        <p className="text-slate-700">
+          The host has not opened this session yet. Keep this page open: it continues by itself once
+          the session starts.
+        </p>
+      </Frame>
+    );
+  }
+  if (me !== undefined) {
+    return (
+      <Frame title={session.title}>
+        <p className="break-words text-slate-600">{session.title}</p>
+        <h1 className="text-3xl font-bold tracking-tight">Hi {me.name}!</h1>
+        <p className="text-slate-700">
+          {
+            {
+              open: "You are in. The questions will appear here.",
+              ended: "The session has ended. Wait for the host to reveal the results.",
+              revealed: "The results are revealed. They will appear here.",
+            }[session.state]
+          }
+        </p>
+      </Frame>
+    );
+  }
+  if (session.state !== "open") {
+    return (
+      <Frame title={session.title}>
+        <h1 className="text-3xl font-bold tracking-tight break-words">{session.title}</h1>
+        <p className="text-slate-700">
+          This session has ended, so you can no longer join it. Ask the host if you think this is
+          wrong.
+        </p>
+      </Frame>
+    );
+  }
+  return (
+    <Welcome
+      session={session}
+      onJoined={(s) => {
+        setLoad({ kind: "ready", session: s });
+      }}
+      onStale={refreshQuietly}
+    />
+  );
+}
+
+function Welcome({
+  session,
+  onJoined,
+  onStale,
+}: {
+  session: ParticipantSession;
+  onJoined: (s: ParticipantSession) => void;
+  onStale: () => void;
+}) {
+  const [choosing, setChoosing] = useState<ParticipantPerson | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function confirm(person: ParticipantPerson) {
+    setBusy(true);
+    setError(null);
+    try {
+      onJoined(await joinSession(session.code, person.id));
+    } catch (err) {
+      setBusy(false);
+      if (err instanceof RefusedError && (err.status === 404 || err.status === 409)) {
+        setError(`${person.name} can no longer be chosen. The list of names has been updated.`);
+        onStale();
+        return;
+      }
+      setError("Could not reach the server. Try again.");
+    }
+  }
+
+  return (
+    <Frame title={session.title}>
+      <h1 className="text-3xl font-bold tracking-tight break-words">{session.title}</h1>
+      <p className="text-lg">
+        Welcome! You answer a few questions and guess how the others answered.
+      </p>
+      <p className="rounded-xl bg-amber-50 p-4 text-amber-900">
+        After the reveal, all answers and predictions are visible to the group.
+      </p>
+      <h2 className="mt-2 text-xl font-bold">Who are you?</h2>
+      {session.persons.length === 0 ? (
+        <p className="text-slate-600">
+          No names yet. Ask the host to add yours; this page updates by itself.
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {session.persons.map((p) => (
+            <li key={p.id}>
+              <button
+                type="button"
+                disabled={p.taken}
+                onClick={() => {
+                  setError(null);
+                  setChoosing(p);
+                }}
+                className="flex h-14 w-full items-center justify-between rounded-xl border border-slate-300 px-4 text-left text-lg font-semibold text-slate-900 disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-400"
+              >
+                <span className="truncate">{p.name}</span>
+                {p.taken && <span className="text-sm font-normal">taken</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="text-sm text-slate-600">
+        Your name is not listed or already taken? Ask the host.
+      </p>
+      {choosing !== null && (
+        <ConfirmDialog
+          title={`Are you ${choosing.name}?`}
+          confirmLabel={`Yes, I am ${choosing.name}`}
+          tone="primary"
+          busy={busy}
+          error={error}
+          onConfirm={() => {
+            void confirm(choosing);
+          }}
+          onCancel={() => {
+            setChoosing(null);
+          }}
+        >
+          This phone then answers and predicts as {choosing.name}. To change it later, ask the host.
+        </ConfirmDialog>
+      )}
+    </Frame>
+  );
+}

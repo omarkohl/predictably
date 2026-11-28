@@ -178,10 +178,10 @@ func loadSession(ctx context.Context, q querier, code string) (domain.Session, e
 	if err != nil {
 		return domain.Session{}, err
 	}
-	err = scanEach(ctx, q, "SELECT id, name FROM person WHERE session_id = ? ORDER BY position",
+	err = scanEach(ctx, q, "SELECT id, name, device FROM person WHERE session_id = ? ORDER BY position",
 		s.ID, func(rows *sql.Rows) error {
 			var p domain.Person
-			if err := rows.Scan(&p.ID, &p.Name); err != nil {
+			if err := rows.Scan(&p.ID, &p.Name, &p.Device); err != nil {
 				return err //nolint:wrapcheck // scanEach wraps it
 			}
 			s.Persons = append(s.Persons, p)
@@ -269,8 +269,10 @@ func writeContent(ctx context.Context, q querier, current, next domain.Session) 
 	}
 	for i, p := range next.Persons {
 		if _, err := upsert(ctx, q, p.ID,
-			"INSERT INTO person (session_id, position, name) VALUES (?, ?, ?)", []any{current.ID, i, p.Name},
-			"UPDATE person SET position = ?, name = ? WHERE id = ?", []any{i, p.Name, p.ID}); err != nil {
+			"INSERT INTO person (session_id, position, name, device) VALUES (?, ?, ?, ?)",
+			[]any{current.ID, i, p.Name, p.Device},
+			"UPDATE person SET position = ?, name = ?, device = ? WHERE id = ?",
+			[]any{i, p.Name, p.Device, p.ID}); err != nil {
 			return err
 		}
 	}
