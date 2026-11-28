@@ -16,9 +16,7 @@ Rules for every step:
 
 ## Steps
 
-- [ ] 14 `make dev` seed data: one session in each state (engineering-principles §1),
-      deterministic, created through the app's use cases, dev only (never in the image or the
-      production binary).
+- [x] 14 `make dev` seed data: `cmd/devseed` + `internal/devseed`, one session in each state.
 - [ ] 15 ADR 0004 scoring rules (engineering-principles §8 lists it among the first ADRs), and
       tick the engineering-principles checklist where it holds.
 

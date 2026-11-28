@@ -1,5 +1,5 @@
 // Package fake implements the app's Clock and Random ports deterministically
-// for tests.
+// for tests and dev seed data.
 package fake
 
 import (
