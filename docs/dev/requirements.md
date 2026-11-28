@@ -74,7 +74,9 @@ is used for many groups, sessions, and questions.
    - If some persons did not lock their answer yet, locking shows a warning:
      "5 persons did not answer yet. Your predictions about them will be
      missing." Recommended action: wait.
-6. **After own lock:** if new persons become available, a banner shows "2 new
+6. **After own lock:** a waiting screen shows "Waiting for the reveal" and the
+   names with the two checks (same data as the beamer view, polling).
+   If new persons become available, a banner shows "2 new
    persons to predict". The predictor can add predictions only for the new
    persons. Locked predictions stay locked. This stops when the session is
    Ended.
