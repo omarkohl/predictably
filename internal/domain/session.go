@@ -49,6 +49,7 @@ type Person struct {
 	Device          string
 	Answers         map[int64]int64
 	AnswersLockedAt time.Time
+	OrderSeed       []byte
 }
 
 type SessionSummary struct {

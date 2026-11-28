@@ -1,0 +1,112 @@
+package store
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+	"maps"
+	"time"
+
+	"github.com/omarkohl/predictably/internal/domain"
+)
+
+func (s *Store) Predictions(ctx context.Context, personID int64) (domain.Predictions, error) {
+	return loadPredictions(ctx, s.db, personID)
+}
+
+// UpdatePredictions writes back only the changed rows of the one predictor, so a
+// draft save stays cheap however many persons there are.
+func (s *Store) UpdatePredictions(ctx context.Context, code, device string,
+	change func(domain.Session, domain.Predictions) (domain.Predictions, error),
+) (domain.Session, domain.Predictions, error) {
+	var session domain.Session
+	var updated domain.Predictions
+	err := s.inTx(ctx, func(tx *sql.Tx) error {
+		var err error
+		session, err = loadSession(ctx, tx, code)
+		if err != nil {
+			return err
+		}
+		me, joined := session.PersonOf(device)
+		current := domain.Predictions{Values: map[domain.PredictionKey]string{}}
+		if joined {
+			if current, err = loadPredictions(ctx, tx, me.ID); err != nil {
+				return err
+			}
+		}
+		next, err := change(session, copyPredictions(current))
+		if err != nil {
+			return err
+		}
+		if !joined {
+			return fmt.Errorf("predictions changed without a person on device %q", device)
+		}
+		if err := writePredictions(ctx, tx, me.ID, current, next); err != nil {
+			return err
+		}
+		updated, err = loadPredictions(ctx, tx, me.ID)
+		return err
+	})
+	return session, updated, err
+}
+
+func copyPredictions(p domain.Predictions) domain.Predictions {
+	p.Values = maps.Clone(p.Values)
+	return p
+}
+
+func loadPredictions(ctx context.Context, q querier, personID int64) (domain.Predictions, error) {
+	p := domain.Predictions{Values: map[domain.PredictionKey]string{}}
+	var locked int64
+	if err := q.QueryRowContext(ctx, "SELECT predictions_locked_at FROM person WHERE id = ?", personID).
+		Scan(&locked); err != nil {
+		return domain.Predictions{}, fmt.Errorf("load predictions lock: %w", err)
+	}
+	if locked != 0 {
+		p.LockedAt = time.Unix(0, locked).UTC()
+	}
+	err := scanEach(ctx, q, `SELECT target_id, question_id, option_id, probability FROM prediction
+		WHERE predictor_id = ?`, personID, func(rows *sql.Rows) error {
+		var k domain.PredictionKey
+		var v string
+		if err := rows.Scan(&k.Target, &k.Question, &k.Option, &v); err != nil {
+			return err //nolint:wrapcheck // scanEach wraps it
+		}
+		p.Values[k] = v
+		return nil
+	})
+	if err != nil {
+		return domain.Predictions{}, err
+	}
+	return p, nil
+}
+
+func writePredictions(ctx context.Context, q querier, personID int64, current, next domain.Predictions) error {
+	for k := range current.Values {
+		if _, keep := next.Values[k]; !keep {
+			if err := exec(ctx, q, `DELETE FROM prediction
+				WHERE predictor_id = ? AND target_id = ? AND question_id = ? AND option_id = ?`,
+				personID, k.Target, k.Question, k.Option); err != nil {
+				return err
+			}
+		}
+	}
+	for k, v := range next.Values {
+		if old, ok := current.Values[k]; ok && old == v {
+			continue
+		}
+		if err := exec(ctx, q, `INSERT INTO prediction (predictor_id, target_id, question_id, option_id, probability)
+			VALUES (?, ?, ?, ?, ?) ON CONFLICT DO UPDATE SET probability = excluded.probability`,
+			personID, k.Target, k.Question, k.Option, v); err != nil {
+			return err
+		}
+	}
+	if current.LockedAt.Equal(next.LockedAt) {
+		return nil
+	}
+	var locked int64
+	if next.Locked() {
+		locked = next.LockedAt.UnixNano()
+	}
+	return exec(ctx, q, "UPDATE person SET predictions_locked_at = ? WHERE id = ?", locked, personID)
+}
