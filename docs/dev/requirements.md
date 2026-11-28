@@ -148,16 +148,11 @@ admin. **[NEEDS PROTOTYPE]** the summary/drill-down structure.
   Mobile-first.
 - **Live updates:** polling every 2–3 s. No WebSockets or SSE.
 - **Deployment:** one multi-stage `Dockerfile`, one container. Env vars
-  `ADMIN_PASSWORD`, `DATA_DIR`. No TLS in the app (reverse proxy does TLS).
-- **Quality:** catch as many errors as possible with automated tools.
-  - Lint: `golangci-lint` (strict config), ESLint with `typescript-eslint`
-    strict and type-checked rules.
-  - Format: `gofmt`/`gofumpt`, Prettier. CI fails on unformatted code.
-  - Tests: Go unit tests, frontend unit tests (slider rules, scoring). Use the
-    acceptance examples of [`PREDICTION-SLIDERS.md`](PREDICTION-SLIDERS.md) section 5 as tests.
-- **GitHub:** Actions CI on each push and PR. Release Docker images to GHCR on
-  a version tag. Dependabot for Go modules, npm, Docker, and GitHub Actions.
-  Security updates enabled.
+  `ADMIN_PASSWORD`, `DATA_DIR`, `PORT`. No TLS in the app (reverse proxy does
+  TLS).
+- **Quality, CI, releases, dependencies:** follow
+  [engineering-principles.md](engineering-principles.md). Catch as many errors
+  as possible with automated checks.
 
 ## Edge cases
 

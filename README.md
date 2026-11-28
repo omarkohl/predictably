@@ -27,6 +27,7 @@ predictions, and a ranking by
 
 - [Requirements](docs/dev/requirements.md)
 - [Prediction slider behaviour](docs/dev/PREDICTION-SLIDERS.md)
+- [Engineering principles](docs/dev/engineering-principles.md)
 
 ## License
 
