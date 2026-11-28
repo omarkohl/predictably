@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"maps"
 	"time"
 
 	"github.com/omarkohl/predictably/internal/app"
@@ -106,7 +107,7 @@ func (s *Store) UpdateSession(ctx context.Context, code string,
 		if err != nil {
 			return err
 		}
-		next, err := change(current)
+		next, err := change(copyPersons(current))
 		if err != nil {
 			return err
 		}
@@ -121,6 +122,17 @@ func (s *Store) UpdateSession(ctx context.Context, code string,
 		return err
 	})
 	return updated, err
+}
+
+// writeContent compares against current, so change must not reach its answer maps.
+func copyPersons(s domain.Session) domain.Session {
+	persons := make([]domain.Person, len(s.Persons))
+	for i, p := range s.Persons {
+		p.Answers = maps.Clone(p.Answers)
+		persons[i] = p
+	}
+	s.Persons = persons
+	return s
 }
 
 func (s *Store) DeleteSession(ctx context.Context, code string) error {
@@ -178,13 +190,32 @@ func loadSession(ctx context.Context, q querier, code string) (domain.Session, e
 	if err != nil {
 		return domain.Session{}, err
 	}
-	err = scanEach(ctx, q, "SELECT id, name, device FROM person WHERE session_id = ? ORDER BY position",
+	persons := map[int64]int{}
+	err = scanEach(ctx, q, "SELECT id, name, device, answers_locked_at FROM person WHERE session_id = ? ORDER BY position",
 		s.ID, func(rows *sql.Rows) error {
-			var p domain.Person
-			if err := rows.Scan(&p.ID, &p.Name, &p.Device); err != nil {
+			p := domain.Person{Answers: map[int64]int64{}}
+			var locked int64
+			if err := rows.Scan(&p.ID, &p.Name, &p.Device, &locked); err != nil {
 				return err //nolint:wrapcheck // scanEach wraps it
 			}
+			if locked != 0 {
+				p.AnswersLockedAt = time.Unix(0, locked).UTC()
+			}
+			persons[p.ID] = len(s.Persons)
 			s.Persons = append(s.Persons, p)
+			return nil
+		})
+	if err != nil {
+		return domain.Session{}, err
+	}
+	err = scanEach(ctx, q, `SELECT a.person_id, a.question_id, a.option_id FROM answer a
+		JOIN person p ON p.id = a.person_id WHERE p.session_id = ?`,
+		s.ID, func(rows *sql.Rows) error {
+			var personID, questionID, optionID int64
+			if err := rows.Scan(&personID, &questionID, &optionID); err != nil {
+				return err //nolint:wrapcheck // scanEach wraps it
+			}
+			s.Persons[persons[personID]].Answers[questionID] = optionID
 			return nil
 		})
 	if err != nil {
@@ -260,6 +291,10 @@ func writeContent(ctx context.Context, q querier, current, next domain.Session) 
 	for _, p := range next.Persons {
 		keepPersons[p.ID] = true
 	}
+	oldAnswers := map[int64]map[int64]int64{}
+	for _, p := range current.Persons {
+		oldAnswers[p.ID] = p.Answers
+	}
 	for _, p := range current.Persons {
 		if !keepPersons[p.ID] {
 			if err := exec(ctx, q, "DELETE FROM person WHERE id = ?", p.ID); err != nil {
@@ -268,11 +303,35 @@ func writeContent(ctx context.Context, q querier, current, next domain.Session) 
 		}
 	}
 	for i, p := range next.Persons {
-		if _, err := upsert(ctx, q, p.ID,
-			"INSERT INTO person (session_id, position, name, device) VALUES (?, ?, ?, ?)",
-			[]any{current.ID, i, p.Name, p.Device},
-			"UPDATE person SET position = ?, name = ?, device = ? WHERE id = ?",
-			[]any{i, p.Name, p.Device, p.ID}); err != nil {
+		var locked int64
+		if p.AnswersLocked() {
+			locked = p.AnswersLockedAt.UnixNano()
+		}
+		id, err := upsert(ctx, q, p.ID,
+			"INSERT INTO person (session_id, position, name, device, answers_locked_at) VALUES (?, ?, ?, ?, ?)",
+			[]any{current.ID, i, p.Name, p.Device, locked},
+			"UPDATE person SET position = ?, name = ?, device = ?, answers_locked_at = ? WHERE id = ?",
+			[]any{i, p.Name, p.Device, locked, p.ID})
+		if err != nil {
+			return err
+		}
+		if p.ID != 0 && maps.Equal(oldAnswers[p.ID], p.Answers) {
+			continue
+		}
+		if err := writeAnswers(ctx, q, id, p.Answers); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func writeAnswers(ctx context.Context, q querier, personID int64, answers map[int64]int64) error {
+	if err := exec(ctx, q, "DELETE FROM answer WHERE person_id = ?", personID); err != nil {
+		return err
+	}
+	for questionID, optionID := range answers {
+		if err := exec(ctx, q, "INSERT INTO answer (person_id, question_id, option_id) VALUES (?, ?, ?)",
+			personID, questionID, optionID); err != nil {
 			return err
 		}
 	}

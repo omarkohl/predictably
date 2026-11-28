@@ -125,16 +125,20 @@ func (s *server) writeSession(w http.ResponseWriter, status int, session domain.
 		resp.NextStates = append(resp.NextStates, string(next))
 	}
 	for i, q := range session.Questions {
-		options := make([]Option, len(q.Options))
-		for j, o := range q.Options {
-			options[j] = Option{ID: o.ID, Label: o.Label}
-		}
-		resp.Questions[i] = Question{ID: q.ID, Title: q.Title, Description: q.Description, Options: options}
+		resp.Questions[i] = question(q)
 	}
 	for i, p := range session.Persons {
 		resp.Persons[i] = Person{ID: p.ID, Name: p.Name, Claimed: p.Device != ""}
 	}
 	s.writeJSON(w, status, resp)
+}
+
+func question(q domain.Question) Question {
+	options := make([]Option, len(q.Options))
+	for j, o := range q.Options {
+		options[j] = Option{ID: o.ID, Label: o.Label}
+	}
+	return Question{ID: q.ID, Title: q.Title, Description: q.Description, Options: options}
 }
 
 func formatTime(t time.Time) string {

@@ -1,6 +1,8 @@
 import type {
+  Answer,
   ErrorResponse,
   JoinRequest,
+  LockAnswersRequest,
   LoginRequest,
   ParticipantSession,
   ReleaseRequest,
@@ -52,7 +54,7 @@ async function participant(method: Method, path: string, body?: unknown): Promis
   if (res.ok) {
     return res;
   }
-  if (res.status === 400 || res.status === 404 || res.status === 409) {
+  if (res.status === 400 || res.status === 403 || res.status === 404 || res.status === 409) {
     throw await refusal(res);
   }
   throw unexpected(res);
@@ -159,5 +161,15 @@ export async function viewSession(code: string): Promise<ParticipantSession> {
 export async function joinSession(code: string, personId: number): Promise<ParticipantSession> {
   const request: JoinRequest = { personId };
   const res = await participant("POST", `${publicPath(code)}/join`, request);
+  return (await res.json()) as ParticipantSession;
+}
+
+export async function saveAnswer(code: string, answer: Answer): Promise<void> {
+  await participant("POST", `${publicPath(code)}/answer`, answer);
+}
+
+export async function lockAnswers(code: string, answers: Answer[]): Promise<ParticipantSession> {
+  const request: LockAnswersRequest = { answers };
+  const res = await participant("POST", `${publicPath(code)}/lock-answers`, request);
   return (await res.json()) as ParticipantSession;
 }

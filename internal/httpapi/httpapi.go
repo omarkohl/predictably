@@ -56,6 +56,8 @@ func (s *server) routes() []route {
 		{"POST /api/admin/sessions/{code}/release", s.releaseName},
 		{"GET /api/sessions/{code}", s.participantSession},
 		{"POST /api/sessions/{code}/join", s.join},
+		{"POST /api/sessions/{code}/answer", s.saveAnswer},
+		{"POST /api/sessions/{code}/lock-answers", s.lockAnswers},
 	}
 }
 
@@ -98,7 +100,10 @@ func (s *server) writeError(w http.ResponseWriter, err error) {
 		s.writeJSON(w, http.StatusNotFound, ErrorResponse{Error: app.ErrNotFound.Error()})
 	case errors.Is(err, domain.ErrUnknownPerson):
 		s.writeJSON(w, http.StatusNotFound, ErrorResponse{Error: domain.ErrUnknownPerson.Error()})
-	case errors.Is(err, domain.ErrNotOpen), errors.Is(err, domain.ErrNameTaken), errors.Is(err, domain.ErrAlreadyJoined):
+	case errors.Is(err, domain.ErrNotJoined):
+		s.writeJSON(w, http.StatusForbidden, ErrorResponse{Error: domain.ErrNotJoined.Error()})
+	case errors.Is(err, domain.ErrNotOpen), errors.Is(err, domain.ErrNameTaken), errors.Is(err, domain.ErrAlreadyJoined),
+		errors.Is(err, domain.ErrAnswersLocked):
 		s.writeJSON(w, http.StatusConflict, ErrorResponse{Error: conflictMessage(err)})
 	case errors.Is(err, domain.ErrNotEditable):
 		s.writeJSON(w, http.StatusConflict, ErrorResponse{Error: domain.ErrNotEditable.Error()})
@@ -127,7 +132,7 @@ func invalidMessage(err error) string {
 }
 
 func conflictMessage(err error) string {
-	for _, known := range []error{domain.ErrNotOpen, domain.ErrNameTaken, domain.ErrAlreadyJoined} {
+	for _, known := range []error{domain.ErrNotOpen, domain.ErrNameTaken, domain.ErrAlreadyJoined, domain.ErrAnswersLocked} {
 		if errors.Is(err, known) {
 			return known.Error()
 		}
