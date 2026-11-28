@@ -11,3 +11,67 @@ type ErrorResponse struct {
 type LoginRequest struct {
 	Password string `json:"password"`
 }
+
+// Dates are RFC 3339 in UTC.
+type SessionSummary struct {
+	Code          string `json:"code"`
+	Title         string `json:"title"`
+	State         string `json:"state"`
+	CreatedAt     string `json:"createdAt"`
+	QuestionCount int    `json:"questionCount"`
+	PersonCount   int    `json:"personCount"`
+}
+
+type SessionList struct {
+	Sessions []SessionSummary `json:"sessions"`
+}
+
+type Session struct {
+	Code      string     `json:"code"`
+	Title     string     `json:"title"`
+	State     string     `json:"state"`
+	CreatedAt string     `json:"createdAt"`
+	Questions []Question `json:"questions"`
+	Persons   []Person   `json:"persons"`
+}
+
+type Question struct {
+	ID          int64    `json:"id"`
+	Title       string   `json:"title"`
+	Description string   `json:"description"`
+	Options     []Option `json:"options"`
+}
+
+type Option struct {
+	ID    int64  `json:"id"`
+	Label string `json:"label"`
+}
+
+type Person struct {
+	ID   int64  `json:"id"`
+	Name string `json:"name"`
+}
+
+// An input item without an id is new; one with an id keeps its identity.
+type SessionInput struct {
+	Title     string          `json:"title"`
+	Questions []QuestionInput `json:"questions"`
+	Persons   []PersonInput   `json:"persons"`
+}
+
+type QuestionInput struct {
+	ID          int64         `json:"id,omitempty"`
+	Title       string        `json:"title"`
+	Description string        `json:"description"`
+	Options     []OptionInput `json:"options"`
+}
+
+type OptionInput struct {
+	ID    int64  `json:"id,omitempty"`
+	Label string `json:"label"`
+}
+
+type PersonInput struct {
+	ID   int64  `json:"id,omitempty"`
+	Name string `json:"name"`
+}
