@@ -1,6 +1,6 @@
 # Progress (older entries: jj history)
 
-Next: step 10.
+Next: step 11.
 
 ## Facts for later steps
 
@@ -143,6 +143,11 @@ Next: step 10.
   ignores polls that started before a Release. **Step 10:** after End all stored predictions
   and answers are locked data, but still read predictions through `domain.LockedPredictions`
   (and `SessionPredictions` for everyone's) so scoring stays right if drafts ever survive.
+- Results (10): `domain.Score(s, all)` → `Results{Reference, Ranking, Predictability, Calls}`
+  (`big.Rat`, `Standing{PersonID, Score, Rank}`). `app.Results`/`app.AdminResults` →
+  `ResultsView` (409 `ErrNotRevealed` unless Revealed). API `GET /api/sessions/{code}/results`,
+  `GET /api/admin/sessions/{code}/results` (no admin UI yet), wire `Results` in types.go.
+  `pages/ResultsPage.tsx`: Group and People panels are placeholders for step 11.
 - `make dev` still has no seed data ("one session in each state"); add it once participants exist.
 
 ## Questions (owner)
@@ -227,6 +232,13 @@ Next: step 10.
   locks that person at default (rare; accepted). The waiting screen shows a table "Who is
   done" with Answered/Predicted for all names, also to persons who have not answered.
 - Migration `0002_sessions.sql` was added instead of editing 0001, so dev databases migrate.
+
+- Results (10): scores shown with 2 decimals (ranks come from exact values, so equal-looking
+  scores may have different ranks). Ties share a rank (1, 2, 2, 4). Reference = mean over
+  questions of (k-1)/k. "Best calls"/"Biggest misses" include predictions left at uniform; with
+  fewer than 6 calls the better half are best calls, the rest misses, never both. A phone
+  without a name sees the results with "no score for you here" on the Me tab. The "all own
+  predictions" button on the Me tab comes with the person page in step 11.
 
 ## Not done, not fixed
 
