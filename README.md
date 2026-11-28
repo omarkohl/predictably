@@ -9,7 +9,7 @@ other participant answered. After the reveal, everyone sees all answers, all
 predictions, and a ranking by
 [Brier score](https://en.wikipedia.org/wiki/Brier_score).
 
-> Status: in planning. There is no code yet.
+> Status: in development. Not usable yet.
 
 ## Features
 
