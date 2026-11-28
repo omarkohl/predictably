@@ -242,14 +242,14 @@ tests for layout or spacing.
 
 ## Checklist
 
-- [ ] `Makefile` with all targets and `precommit`; how to run one test documented
-- [ ] `gofumpt`, `golangci-lint` (strict, `forbidigo`, `depguard`, `nolintlint`)
-- [ ] `tsconfig` strict flags; ESLint `strictTypeChecked`; Prettier + Tailwind plugin
-- [ ] Generated TS types from Go, checked by `generate-check`
-- [ ] Layer rules verified to fail on a violation; admin-route invariant test
-- [ ] Integration tests on real SQLite; slider and scoring unit tests; few Playwright tests
-- [ ] Coverage thresholds; E2E against the Docker image before release
-- [ ] Injected `Clock` and `Random` with lint bans on direct access
-- [ ] Dependabot (4 ecosystems, daily, grouped, cooldown); SHA-pinned actions; vuln scans
+- [x] `Makefile` with all targets and `precommit`; how to run one test documented
+- [x] `gofumpt`, `golangci-lint` (strict, `forbidigo`, `depguard`, `nolintlint`)
+- [x] `tsconfig` strict flags; ESLint `strictTypeChecked`; Prettier + Tailwind plugin
+- [x] Generated TS types from Go, checked by `generate-check`
+- [x] Layer rules verified to fail on a violation; admin-route invariant test
+- [x] Integration tests on real SQLite; slider and scoring unit tests; few Playwright tests
+- [x] Coverage thresholds; E2E against the Docker image before release
+- [x] Injected `Clock` and `Random` with lint bans on direct access
+- [x] Dependabot (4 ecosystems, daily, grouped, cooldown); SHA-pinned actions; vuln scans
 - [ ] Tagged multi-arch releases to GHCR; non-root minimal image
-- [ ] `AGENTS.md`, `docs/adr/`, `CHANGELOG.md`, link check in CI
+- [x] `AGENTS.md`, `docs/adr/`, `CHANGELOG.md`, link check in CI
