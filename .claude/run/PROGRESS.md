@@ -1,6 +1,6 @@
 # Progress (older entries: jj history)
 
-Next: step 7b.
+Next: step 8.
 
 ## Facts for later steps
 
@@ -112,12 +112,12 @@ Next: step 7b.
   `likely`, `noIdea`, `isComplete`, `total`, `touchedValues`/`fromTouched`, `shown` (2 decimals),
   `parsePercent` (while typing; null = not parsable), `parseOnBlur(atFocus, draft)` (null =
   unchanged, do not apply), `wire` (decimal string for the API; always send through it).
-- For 7b: client calls (`savePrediction`, `lockPredictions`) are not written yet. `DraftSync`
-  keys are numbers: for prediction drafts use one key per target+question (e.g. a string key;
-  widen `DraftSync`) and add the ~1 s debounce. Lock sends the full set of touched values. The
-  view loads own predictions whenever the own answers are locked (so `predictionsLocked` holds
-  even with no targets) and lists them sorted by target, question, option. `AnswersLocked` in
-  `web/src/pages/AnswerStep.tsx` is the placeholder the prediction screen replaces.
+- Prediction screen (7b): `pages/PredictionStep.tsx` (`PredictionStep`, `PredictionsLocked`
+  placeholder that step 8 replaces with the waiting screen), pure helpers in
+  `domain/predictionBoard.ts` (board keyed by target+question, `lockPayload`, `atDefault`,
+  `incomplete`, `firstAtDefault`). `DraftSync<K, V>` now has `debounce` and `flush()` (flushed on
+  `visibilitychange`/`pagehide`). The participant page shows `AnswersLocked` while there are no
+  targets yet, and remounts the step on a refused draft (`draftRound`).
 - `make dev` still has no seed data ("one session in each state"); add it once participants exist.
 
 ## Questions (owner)
@@ -181,6 +181,10 @@ Next: step 7b.
   100. "Likely X" = 80% on X, rest even, all touched; "No idea" = uniform, all touched. Order
   cut-off for "added at the end" is the predictor's own answer lock. A prediction lock with
   nothing set is allowed (all uniform). The step was split into 7a (domain + API) and 7b (UI).
+- Prediction screen: "N left at default" counts person×question screens with nothing touched.
+  The screen resumes at the first such screen after a reload. Lock (also "I'm tired") is
+  disabled while any total is not 100%; a "Fix the total for X first" button jumps there. With
+  no targets yet, no lock is offered (wait). Per-person "Clear" is a quick button.
 - Migration `0002_sessions.sql` was added instead of editing 0001, so dev databases migrate.
 
 ## Not done, not fixed
