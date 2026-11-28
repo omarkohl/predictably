@@ -19,15 +19,7 @@ Rules for every step:
 
 ## Steps
 
-- [ ] 1a **Backend skeleton.** Go module `github.com/omarkohl/predictably`. Layout `cmd/predictably`,
-      `internal/domain`, `internal/app`, `internal/store` (SQLite, embedded SQL migrations, pure-Go
-      driver so the image needs no CGO), `internal/httpapi`. Ports `Clock` and `Random` with real and
-      fake implementations. Env `PORT`, `DATA_DIR`, `ADMIN_PASSWORD` (refuse to start without it).
-      `GET /api/health`. `Makefile` with the Go targets and `precommit`. `gofumpt`, `golangci-lint`
-      config as in engineering principles §2 (with `forbidigo`, `depguard` layer rules, `nolintlint`);
-      verify each layer rule fails on a violating file. Integration test helper: fresh migrated SQLite
-      per test. ADRs: 0001 tech stack, 0002 injected clock and randomness, 0003 polling instead of
-      push.
+- [x] 1a Backend skeleton: Go module, layers, SQLite store with migrations, health, lint rules, ADRs 0001–0003.
 - [ ] 1b **Frontend skeleton.** `web/`: React, Vite, TypeScript (strict flags of §2), Tailwind,
       ESLint `strictTypeChecked` + react-hooks + jsx-a11y, Prettier with the Tailwind plugin, Vitest,
       `dependency-cruiser` (web-domain-stays-pure, no-circular; verify they fail on a violation),

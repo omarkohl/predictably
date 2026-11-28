@@ -167,8 +167,9 @@ tests for layout or spacing.
 
 - Time (`Clock`) and randomness (`Random`: short codes, cookie tokens,
   prediction order) enter at the composition root and are passed down.
-- `forbidigo` bans `time.Now`, `math/rand`, `crypto/rand`, and `os.Getenv`
-  outside `cmd/` and the adapters that implement those ports. ESLint bans
+- `depguard` bans importing `math/rand` and `crypto/rand` outside
+  `internal/system/`; `forbidigo` bans `time.Now`/`Since`/`Until` and
+  `os.Getenv`/`LookupEnv`/`Environ` outside `cmd/` and `internal/system/`. ESLint bans
   `Date.now()`, `new Date()` without arguments, and `Math.random()` in
   `web/src/domain`.
 - The random prediction order is derived from a stored per-participant seed,

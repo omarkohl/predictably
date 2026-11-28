@@ -1,0 +1,103 @@
+version: "2"
+
+run:
+  relative-path-mode: gomod
+
+linters:
+  default: none
+  enable:
+    - bodyclose
+    - contextcheck
+    - copyloopvar
+    - depguard
+    - errcheck
+    - errorlint
+    - exhaustive
+    - forbidigo
+    - gocritic
+    - gosec
+    - govet
+    - ineffassign
+    - misspell
+    - nilerr
+    - noctx
+    - nolintlint
+    - revive
+    - rowserrcheck
+    - sqlclosecheck
+    - staticcheck
+    - unconvert
+    - unparam
+    - unused
+    - usestdlibvars
+    - wrapcheck
+  settings:
+    depguard:
+      rules:
+        injected-randomness:
+          files:
+            - $all
+            - "!**/internal/system/**"
+          deny:
+            - pkg: math/rand
+              desc: "Use the injected randomness (app.Random; fake.Random in tests). See ADR 0002."
+            - pkg: crypto/rand
+              desc: "Use the injected randomness (app.Random; fake.Random in tests). See ADR 0002."
+        domain-stays-pure:
+          files: ["**/internal/domain/**"]
+          deny:
+            - pkg: github.com/omarkohl/predictably/internal/app
+              desc: "domain is the inner layer and must not import app. See engineering-principles.md §3."
+            - pkg: github.com/omarkohl/predictably/internal/store
+              desc: "domain must stay pure: no storage. See engineering-principles.md §3."
+            - pkg: github.com/omarkohl/predictably/internal/httpapi
+              desc: "domain must stay pure: no HTTP. See engineering-principles.md §3."
+            - pkg: github.com/omarkohl/predictably/internal/system
+              desc: "domain gets time and randomness as values. See ADR 0002."
+            - pkg: database/sql
+              desc: "domain must stay pure: no SQL. See engineering-principles.md §3."
+            - pkg: net/http
+              desc: "domain must stay pure: no HTTP. See engineering-principles.md §3."
+        app-uses-ports:
+          files: ["**/internal/app/**"]
+          deny:
+            - pkg: github.com/omarkohl/predictably/internal/store
+              desc: "app uses the Store port in ports.go, not the adapter. See engineering-principles.md §3."
+            - pkg: github.com/omarkohl/predictably/internal/httpapi
+              desc: "app must not know HTTP; handlers call app. See engineering-principles.md §3."
+            - pkg: github.com/omarkohl/predictably/internal/system
+              desc: "app uses the injected Clock and Random ports. See ADR 0002."
+            - pkg: database/sql
+              desc: "app uses the Store port, not SQL. See engineering-principles.md §3."
+            - pkg: net/http
+              desc: "app must not know HTTP; handlers call app. See engineering-principles.md §3."
+    forbidigo:
+      analyze-types: true
+      forbid:
+        - pattern: ^time\.(Now|Since|Until)$
+          msg: "Use the injected clock (app.Clock; fake.Clock in tests). See ADR 0002."
+        - pattern: ^os\.(Getenv|LookupEnv|Environ)$
+          msg: "Read configuration in cmd/predictably and pass it down. See ADR 0002."
+    govet:
+      enable-all: true
+      disable:
+        - fieldalignment
+        - shadow
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+  exclusions:
+    presets:
+      - comments
+    rules:
+      - path: ^(cmd/|internal/system/)
+        linters: [forbidigo]
+
+formatters:
+  enable:
+    - gofumpt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/omarkohl/predictably
