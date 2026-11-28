@@ -134,3 +134,35 @@ func TestAfterTheRevealEveryoneSeesTheRankingAndTheirOwnScore(t *testing.T) {
 		t.Errorf("results without a name = %+v, want the ranking and no own results", stranger)
 	}
 }
+
+func TestTheGroupResultsShowAnswersRankingAndPredictability(t *testing.T) {
+	g := scoredGroup(t)
+	changeState(t, g.env.handler, g.admin, g.session.Code, "ended")
+	changeState(t, g.env.handler, g.admin, g.session.Code, "revealed")
+
+	got := decode[httpapi.Results](t, send(t, g.env.handler, http.MethodGet, "/api/sessions/"+g.session.Code+"/results", ""))
+
+	answers := []string{}
+	for _, q := range got.Questions {
+		for _, o := range q.Options {
+			answers = append(answers, fmt.Sprintf("%s %s=%d", q.Title, o.Label, o.Count))
+		}
+	}
+	want := []string{
+		"One box or two? One box=3", "One box or two? Two boxes=0",
+		"Tea or coffee? Tea=0", "Tea or coffee? Coffee=3", "Tea or coffee? Neither=0",
+	}
+	if !slices.Equal(answers, want) {
+		t.Errorf("answers = %v, want %v", answers, want)
+	}
+	predictable := []string{}
+	for _, p := range got.Predictability {
+		predictable = append(predictable, fmt.Sprintf("#%d %s %.4f", p.Rank, p.Name, p.Score))
+	}
+	if want := []string{"#1 Ben 0.0000", "#2 Ana 0.5833", "#2 Cem 0.5833"}; !slices.Equal(predictable, want) {
+		t.Errorf("predictability = %v, want %v", predictable, want)
+	}
+	if len(got.Unranked) != 1 || got.Unranked[0].Name != "Cem" {
+		t.Errorf("unranked = %+v, want Cem", got.Unranked)
+	}
+}

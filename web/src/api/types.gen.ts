@@ -178,8 +178,31 @@ export interface PersonValues {
 export interface Results {
   title: string;
   reference: number /* float64 */;
+  questions: QuestionResult[];
   ranking: RankedPerson[];
+  unranked: NamedPerson[];
+  /**
+   * Predictability ranks persons by the mean score others got on them.
+   */
+  predictability: RankedPerson[];
   me: MyResults;
+}
+export interface QuestionResult {
+  questionId: number /* int64 */;
+  title: string;
+  options: OptionCount[];
+}
+/**
+ * Count is the number of locked answers with this option.
+ */
+export interface OptionCount {
+  optionId: number /* int64 */;
+  label: string;
+  count: number /* int */;
+}
+export interface NamedPerson {
+  personId: number /* int64 */;
+  name: string;
 }
 export interface RankedPerson {
   personId: number /* int64 */;

@@ -31,3 +31,18 @@ export function rankText(rank: number, ranks: readonly number[]): string {
 export function scaleMax(...values: number[]): number {
   return Math.max(1, Math.ceil(Math.max(...values) * 2) / 2);
 }
+
+export function extremes(ranked: readonly { name: string; rank: number }[]): {
+  most: string[];
+  least: string[];
+} {
+  const first = ranked[0]?.rank;
+  const last = ranked.at(-1)?.rank;
+  const at = (rank: number | undefined) => ranked.filter((p) => p.rank === rank).map((p) => p.name);
+  return { most: at(first), least: first === last ? [] : at(last) };
+}
+
+export function names(list: readonly string[]): string {
+  if (list.length <= 1) return list.join("");
+  return `${list.slice(0, -1).join(", ")} and ${list.at(-1) ?? ""}`;
+}
