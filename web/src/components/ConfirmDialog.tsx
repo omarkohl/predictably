@@ -4,6 +4,7 @@ interface Props {
   title: string;
   children: ReactNode;
   confirmLabel: string;
+  tone?: "danger" | "primary";
   busy: boolean;
   error: string | null;
   onConfirm: () => void;
@@ -14,6 +15,7 @@ export function ConfirmDialog({
   title,
   children,
   confirmLabel,
+  tone = "danger",
   busy,
   error,
   onConfirm,
@@ -54,7 +56,7 @@ export function ConfirmDialog({
           type="button"
           disabled={busy}
           onClick={onConfirm}
-          className="h-12 rounded-lg bg-red-600 font-semibold text-white disabled:opacity-60"
+          className={`h-12 rounded-lg font-semibold text-white disabled:opacity-60 ${tone === "danger" ? "bg-red-600" : "bg-indigo-600"}`}
         >
           {confirmLabel}
         </button>

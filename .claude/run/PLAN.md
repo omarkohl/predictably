@@ -24,10 +24,7 @@ Rules for every step:
 - [x] 1c CI (one job per make target), Dockerfile, release workflow (GHCR, E2E on the image), Dependabot, CHANGELOG, README.
 - [x] 2 Admin login: `/admin` form, HMAC-signed 30-day cookie, logout, admin-route invariant test, react-router.
 - [x] 3 Sessions: admin list, create/edit (Draft), short codes never reused, delete, duplicate.
-- [ ] 4 **Session states.** Draft → Open → Ended → Revealed, and back Open ← Ended ← Revealed, as
-      the requirements' state table says. While Open: text fixes only (no added/removed questions or
-      options), add persons, delete a person (confirmation, cascade). Domain rules with unit tests;
-      admin UI buttons.
+- [x] 4 Session states: transitions and back, open sessions take text fixes and person changes only.
 - [ ] 5 **Participant join.** `/<code>` and a code entry field on `/`. Pages: not found, not open
       yet. Welcome screen with the "everything becomes visible after the reveal" note. Claim a name
       (device cookie; claimed names cannot be picked by another device). Admin: release a name.

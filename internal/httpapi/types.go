@@ -27,12 +27,13 @@ type SessionList struct {
 }
 
 type Session struct {
-	Code      string     `json:"code"`
-	Title     string     `json:"title"`
-	State     string     `json:"state"`
-	CreatedAt string     `json:"createdAt"`
-	Questions []Question `json:"questions"`
-	Persons   []Person   `json:"persons"`
+	Code       string     `json:"code"`
+	Title      string     `json:"title"`
+	State      string     `json:"state"`
+	CreatedAt  string     `json:"createdAt"`
+	NextStates []string   `json:"nextStates"`
+	Questions  []Question `json:"questions"`
+	Persons    []Person   `json:"persons"`
 }
 
 type Question struct {
@@ -50,6 +51,11 @@ type Option struct {
 type Person struct {
 	ID   int64  `json:"id"`
 	Name string `json:"name"`
+}
+
+type StateChange struct {
+	From  string `json:"from"`
+	State string `json:"state"`
 }
 
 // An input item without an id is new; one with an id keeps its identity.
