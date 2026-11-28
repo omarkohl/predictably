@@ -81,7 +81,7 @@ export interface ReleaseRequest {
 }
 /**
  * ParticipantSession is all a participant sees; meId is 0 until this device
- * has chosen a name.
+ * has chosen a name. Answers are this device's own answers only.
  */
 export interface ParticipantSession {
   code: string;
@@ -89,6 +89,9 @@ export interface ParticipantSession {
   state: string;
   persons: ParticipantPerson[];
   meId: number /* int64 */;
+  questions: Question[];
+  answers: Answer[];
+  answersLocked: boolean;
 }
 export interface ParticipantPerson {
   id: number /* int64 */;
@@ -97,4 +100,11 @@ export interface ParticipantPerson {
 }
 export interface JoinRequest {
   personId: number /* int64 */;
+}
+export interface Answer {
+  questionId: number /* int64 */;
+  optionId: number /* int64 */;
+}
+export interface LockAnswersRequest {
+  answers: Answer[];
 }

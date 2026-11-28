@@ -38,7 +38,7 @@ func Claim(s Session, personID int64, device string) (Session, error) {
 	if s.Persons[i].Device != "" {
 		return Session{}, ErrNameTaken
 	}
-	return withDevice(s, i, device), nil
+	return withPerson(s, i, func(p *Person) { p.Device = device }), nil
 }
 
 func Release(s Session, personID int64) (Session, error) {
@@ -46,7 +46,7 @@ func Release(s Session, personID int64) (Session, error) {
 	if err != nil {
 		return Session{}, err
 	}
-	return withDevice(s, i, ""), nil
+	return withPerson(s, i, func(p *Person) { p.Device = "" }), nil
 }
 
 func personIndex(s Session, personID int64) (int, error) {
@@ -58,10 +58,10 @@ func personIndex(s Session, personID int64) (int, error) {
 	return 0, ErrUnknownPerson
 }
 
-func withDevice(s Session, i int, device string) Session {
+func withPerson(s Session, i int, change func(*Person)) Session {
 	persons := make([]Person, len(s.Persons))
 	copy(persons, s.Persons)
-	persons[i].Device = device
+	change(&persons[i])
 	s.Persons = persons
 	return s
 }

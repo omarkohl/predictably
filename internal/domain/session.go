@@ -41,11 +41,14 @@ type Option struct {
 	Label string
 }
 
-// Device identifies the phone that chose this name; empty while the name is free.
+// Device identifies the phone that chose this name; empty while the name is
+// free. Answers maps question IDs to option IDs.
 type Person struct {
-	ID     int64
-	Name   string
-	Device string
+	ID              int64
+	Name            string
+	Device          string
+	Answers         map[int64]int64
+	AnswersLockedAt time.Time
 }
 
 type SessionSummary struct {
@@ -246,19 +249,19 @@ func Edit(current, input Session) (Session, error) {
 			return Session{}, err
 		}
 	}
-	devices := map[int64]string{}
+	existing := map[int64]Person{}
 	for _, p := range current.Persons {
-		devices[p.ID] = p.Device
+		existing[p.ID] = p
 	}
 	persons := make([]Person, len(input.Persons))
 	for i, p := range input.Persons {
-		device, known := devices[p.ID]
+		old, known := existing[p.ID]
 		if p.ID != 0 && !known {
 			return Session{}, errChangedElsewhere
 		}
-		delete(devices, p.ID)
-		p.Device = device
-		persons[i] = p
+		delete(existing, p.ID)
+		old.ID, old.Name = p.ID, p.Name
+		persons[i] = old
 	}
 	input.Persons = persons
 
