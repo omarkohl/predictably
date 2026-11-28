@@ -6,6 +6,10 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-28
+
+The first release: everything a host needs to run a Predictably evening.
+
 ### Added
 
 - **Docker image**: Predictably runs as one small container that keeps its data
@@ -15,7 +19,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Sessions**: the host creates, edits, duplicates and deletes sessions with
   questions, options and names on the phone; each session gets a short code.
 - **Session states**: the host opens, ends and reveals a session, and can step
-  back; while open, typos can be fixed and persons added or removed.
+  back; while open, typos can be fixed and people added or removed.
 - **Joining**: participants open the link or type the code, read the welcome
   note and pick their name; a name is kept for that phone until the host
   releases it.
@@ -26,7 +30,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   other person answered, one person per screen with sliders and quick buttons,
   and lock when done or tired; drafts survive reloads.
 - **Waiting for the reveal**: after locking, participants see who has answered
-  and predicted, and can still predict persons who answer later until the
+  and predicted, and can still predict people who answer later until the
   session ends.
 - **Live overview for the host**: the session page shows who has answered and
   predicted, updated every few seconds; one person's answers and predictions
@@ -37,3 +41,5 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Beamer view**: a projector screen, linked from the session page, shows the
   QR code, the code and who is done; after the reveal, the answers, the most
   predictable person and the ranking, page by page.
+- **Guide for hosts**: the README explains the settings, HTTPS, backups and
+  how to run an evening step by step.

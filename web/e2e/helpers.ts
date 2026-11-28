@@ -56,19 +56,34 @@ export async function createTwoQuestionSession(
   return code.replace("Code", "").trim();
 }
 
-export async function answerAndLock(browser: Browser, code: string, name: string): Promise<Page> {
+export async function answerAndLock(
+  browser: Browser,
+  code: string,
+  name: string,
+  answers: readonly string[] = ["Tea", "One box"],
+): Promise<Page> {
   const phone = await newPhone(browser);
+  await answerAndLockOn(phone, code, name, answers);
+  return phone;
+}
+
+export async function answerAndLockOn(
+  phone: Page,
+  code: string,
+  name: string,
+  answers: readonly string[],
+) {
   await joinWithCode(phone, code);
   await phone.getByRole("button", { name }).click();
   await phone
     .getByRole("dialog")
     .getByRole("button", { name: `Yes, I am ${name}` })
     .click();
-  await phone.getByRole("radio", { name: "Tea" }).check();
-  await phone.getByRole("radio", { name: "One box" }).check();
+  for (const answer of answers) {
+    await phone.getByRole("radio", { name: answer }).check();
+  }
   await phone.getByRole("button", { name: "Lock answers" }).click();
   await phone.getByRole("dialog").getByRole("button", { name: "Yes, lock my answers" }).click();
-  return phone;
 }
 
 export async function lockWhenTired(phone: Page, left: number) {
