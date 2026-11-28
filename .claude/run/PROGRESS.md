@@ -1,6 +1,6 @@
 # Progress (older entries: jj history)
 
-Next: step 2.
+Next: step 3.
 
 ## Facts for later steps
 
@@ -11,10 +11,17 @@ Next: step 2.
   (GOTOOLCHAIN=auto). Docker builder image in 1c must be Go 1.26.
 - Dev tools are pinned in `tools/go.mod` (`go tool -modfile=tools/go.mod golangci-lint|tygo`).
 - `golangci-lint fmt` runs gofumpt + goimports; no separate gofumpt binary.
-- Ports: `app.Clock{Now}`, `app.Random{Bytes(n)}`, `app.Store{Ping}`. Real: `internal/system`;
-  fakes: `internal/fake` (`NewClock`, `Advance`, `NewRandom(seed)`). Clock/Random are not wired
-  into `app.New` yet (the `unused` linter rejects unread fields); wire them in the first step that
-  needs them (step 2 tokens, step 3 timestamps/codes).
+- Ports: `app.Clock{Now}`, `app.Random{Bytes(n)}`, `app.Store{Ping, Secret}`. Real:
+  `internal/system`; fakes: `internal/fake`. `app.New(ctx, app.Config{Store, Clock, Random,
+  AdminPassword})`; App keeps `clock`; Random is used only in New so far (store it in step 3).
+- Admin auth: `app.LogIn(password)`, admin use cases take the cookie token and call
+  `a.requireAdmin(token)` first (returns `ErrNotLoggedIn` → 401 via `writeError`). Handlers get
+  the token with `adminToken(r)`. Register routes in `server.routes()` with a method; admin routes
+  under `/api/admin/` are checked by `TestEveryAdminRouteRefusesARequestWithoutTheAdminCookie`.
+- Test env: `newTestEnv(t)` has `clock`; `adminCookie(t, h)` logs in; `send(t, h, method, path,
+  body, cookies...)`. Table `secret` lives in `0001_init.sql`.
+- Web: react-router 7 (`BrowserRouter` in `App.tsx`), pages in `web/src/pages/`, fetch wrappers
+  in `web/src/api/client.ts`. `/admin` shows login or the (empty) Sessions page.
 - Integration tests: `storetest.New(t)` gives a fresh migrated SQLite file; see
   `internal/httpapi/env_test.go` for building the handler.
 - Migrations: `internal/store/migrations/NNNN_name.sql`, numbered without gaps, versions in
@@ -71,6 +78,15 @@ Next: step 2.
 - The release tests the amd64 image only; arm64 is the same pure-Go cross-compile (no QEMU run).
 - Dependabot ignores majors of typescript, eslint, @eslint/js, @types/node and the node image.
 - actionlint was not added: in the shared tools module it does not compile (yaml version clash).
+- Admin cookie: stateless HMAC token (expiry, 30 days), key = HMAC(random secret stored in
+  SQLite, password): survives restarts, a password change logs everyone out. Logout only clears
+  the cookie (a copied cookie stays valid until expiry). `Secure` when TLS or
+  `X-Forwarded-Proto: https`. SameSite=Lax.
+- No login rate limiting yet.
+- Every non-GET route requires `Content-Type: application/json` (415 otherwise), so cross-site
+  forms cannot trigger it (e.g. logout CSRF); the web client always sends a JSON body on POST.
+- Unknown client paths show the start page until step 5 adds the code routes.
+- Start page has a small "Admin" link to `/admin`.
 - Start page for now: title, tagline and "open the link or scan the QR code". The code entry
   field comes with step 5.
 

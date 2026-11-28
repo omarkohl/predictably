@@ -6,17 +6,23 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"github.com/omarkohl/predictably/internal/app"
+	"github.com/omarkohl/predictably/internal/fake"
 	"github.com/omarkohl/predictably/internal/httpapi"
 	"github.com/omarkohl/predictably/internal/store"
 	"github.com/omarkohl/predictably/internal/store/storetest"
 )
 
+const testPassword = "correct horse"
+
 type testEnv struct {
 	store   *store.Store
+	clock   *fake.Clock
 	handler http.Handler
 }
 
@@ -33,17 +39,49 @@ func newTestEnv(t *testing.T) testEnv {
 
 func newTestEnvWithWeb(t *testing.T, web fs.FS) testEnv {
 	t.Helper()
-	s := storetest.New(t)
-	a := app.New(s)
+	return newTestEnvFor(t, storetest.New(t), testPassword, web, 1)
+}
+
+func newTestEnvFor(t *testing.T, s *store.Store, password string, web fs.FS, seed uint64) testEnv {
+	t.Helper()
+	clock := fake.NewClock(time.Date(2026, 11, 28, 18, 0, 0, 0, time.UTC))
+	a, err := app.New(t.Context(), app.Config{
+		Store:         s,
+		Clock:         clock,
+		Random:        fake.NewRandom(seed),
+		AdminPassword: password,
+	})
+	if err != nil {
+		t.Fatalf("app.New: %v", err)
+	}
 	return testEnv{
 		store:   s,
+		clock:   clock,
 		handler: httpapi.New(a, slog.New(slog.NewTextHandler(io.Discard, nil)), web),
 	}
 }
 
+// restart gives the restarted app other random bytes, as a real restart would.
+func restart(t *testing.T, env testEnv, password string) testEnv {
+	t.Helper()
+	return newTestEnvFor(t, env.store, password, testWeb, 2)
+}
+
 func get(t *testing.T, h http.Handler, path string) *httptest.ResponseRecorder {
 	t.Helper()
+	return send(t, h, http.MethodGet, path, "")
+}
+
+func send(t *testing.T, h http.Handler, method, path, body string, cookies ...*http.Cookie) *httptest.ResponseRecorder {
+	t.Helper()
+	req := httptest.NewRequestWithContext(t.Context(), method, path, strings.NewReader(body))
+	if method != http.MethodGet {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	for _, c := range cookies {
+		req.AddCookie(c)
+	}
 	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, path, nil))
+	h.ServeHTTP(rec, req)
 	return rec
 }
