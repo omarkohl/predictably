@@ -189,7 +189,64 @@ type Results struct {
 	Unranked  []NamedPerson    `json:"unranked"`
 	// Predictability ranks persons by the mean score others got on them.
 	Predictability []RankedPerson `json:"predictability"`
-	Me             MyResults      `json:"me"`
+	// People lists the ranked persons by rank, then the unranked ones.
+	People []PersonRow `json:"people"`
+	Me     MyResults   `json:"me"`
+}
+
+// Answers holds one label per question, empty when not answered. Rank and
+// Score are set only when Scored.
+type PersonRow struct {
+	PersonID int64    `json:"personId"`
+	Name     string   `json:"name"`
+	Scored   bool     `json:"scored"`
+	Rank     int      `json:"rank"`
+	Score    float64  `json:"score"`
+	Answers  []string `json:"answers"`
+}
+
+// PersonResults holds one person's answers and the predictions they locked,
+// once the session is revealed.
+type PersonResults struct {
+	PersonID    int64                 `json:"personId"`
+	Name        string                `json:"name"`
+	Answers     []PersonAnswer        `json:"answers"`
+	Predictions []QuestionPredictions `json:"predictions"`
+}
+
+// GroupProbability is the mean percent the scored predictors gave the answer;
+// Predicted is false when nobody was scored on it.
+type PersonAnswer struct {
+	QuestionID       int64   `json:"questionId"`
+	QuestionTitle    string  `json:"questionTitle"`
+	Answered         bool    `json:"answered"`
+	Answer           string  `json:"answer"`
+	Predicted        bool    `json:"predicted"`
+	GroupProbability float64 `json:"groupProbability"`
+}
+
+type QuestionPredictions struct {
+	QuestionID int64            `json:"questionId"`
+	Title      string           `json:"title"`
+	Calls      []PredictionCall `json:"calls"`
+}
+
+// Answer is the label of the target's real answer; Options follow the
+// question's order.
+type PredictionCall struct {
+	TargetID   int64         `json:"targetId"`
+	TargetName string        `json:"targetName"`
+	AnswerID   int64         `json:"answerId"`
+	Answer     string        `json:"answer"`
+	Options    []OptionShare `json:"options"`
+	Score      float64       `json:"score"`
+}
+
+// Probability is in percent.
+type OptionShare struct {
+	OptionID    int64   `json:"optionId"`
+	Label       string  `json:"label"`
+	Probability float64 `json:"probability"`
 }
 
 type QuestionResult struct {

@@ -7,6 +7,7 @@ import type {
   LockPredictionsRequest,
   LoginRequest,
   ParticipantSession,
+  PersonResults,
   PersonValues,
   Prediction,
   PredictionDraft,
@@ -188,6 +189,11 @@ export async function viewSession(code: string): Promise<ParticipantSession> {
 export async function getResults(code: string): Promise<Results> {
   const res = await participant("GET", `${publicPath(code)}/results`);
   return (await res.json()) as Results;
+}
+
+export async function getPersonResults(code: string, personId: number): Promise<PersonResults> {
+  const res = await participant("GET", `${publicPath(code)}/results/persons/${String(personId)}`);
+  return (await res.json()) as PersonResults;
 }
 
 export async function joinSession(code: string, personId: number): Promise<ParticipantSession> {

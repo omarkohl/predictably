@@ -205,3 +205,24 @@ func TestExtremeCallsSplitTheWorstAndBestPredictionsWithoutOverlap(t *testing.T)
 		})
 	}
 }
+
+func TestTheGroupMeanOnAnAnswerAveragesWhatTheScoredPredictorsGaveIt(t *testing.T) {
+	const ana, ben, cem = 1, 2, 3
+	locked := scoringT0.Add(time.Minute)
+	s := domain.Session{State: domain.StateRevealed, Questions: []domain.Question{yesNo, threeWays}, Persons: []domain.Person{
+		person(ana, 11, scoringT0), person(ben, 11, scoringT0), person(cem, 11, scoringT0),
+	}}
+	all := map[int64]domain.Predictions{
+		ben: {Values: about(ana, "90"), LockedAt: locked},
+		cem: {Values: about(ana, "40"), LockedAt: locked},
+	}
+
+	got := domain.MeanOnAnswers(domain.Score(s, all).Calls, ana)
+
+	if len(got) != 1 || got[yesNo.ID].Cmp(big.NewRat(65, 100)) != 0 {
+		t.Errorf("mean on Ana's answers = %v, want 13/20 on the yes-no question only (Ana did not answer the other)", got)
+	}
+	if got := domain.MeanOnAnswers(domain.Score(s, all).Calls, ben); got[yesNo.ID].Cmp(big.NewRat(1, 2)) != 0 {
+		t.Errorf("mean on Ben's answer = %v, want 1/2 (uniform from Cem, Ana never locked)", got)
+	}
+}

@@ -111,3 +111,15 @@ func AnswerCounts(s Session) map[int64]map[int64]int {
 	}
 	return counts
 }
+
+// LockedAnswers maps person IDs to question IDs to option IDs; persons with
+// draft answers only are left out.
+func LockedAnswers(s Session) map[int64]map[int64]int64 {
+	out := map[int64]map[int64]int64{}
+	for _, p := range s.Persons {
+		if p.AnswersLocked() {
+			out[p.ID] = maps.Clone(p.Answers)
+		}
+	}
+	return out
+}

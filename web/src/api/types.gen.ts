@@ -185,7 +185,70 @@ export interface Results {
    * Predictability ranks persons by the mean score others got on them.
    */
   predictability: RankedPerson[];
+  /**
+   * People lists the ranked persons by rank, then the unranked ones.
+   */
+  people: PersonRow[];
   me: MyResults;
+}
+/**
+ * Answers holds one label per question, empty when not answered. Rank and
+ * Score are set only when Scored.
+ */
+export interface PersonRow {
+  personId: number /* int64 */;
+  name: string;
+  scored: boolean;
+  rank: number /* int */;
+  score: number /* float64 */;
+  answers: string[];
+}
+/**
+ * PersonResults holds one person's answers and the predictions they locked,
+ * once the session is revealed.
+ */
+export interface PersonResults {
+  personId: number /* int64 */;
+  name: string;
+  answers: PersonAnswer[];
+  predictions: QuestionPredictions[];
+}
+/**
+ * GroupProbability is the mean percent the scored predictors gave the answer;
+ * Predicted is false when nobody was scored on it.
+ */
+export interface PersonAnswer {
+  questionId: number /* int64 */;
+  questionTitle: string;
+  answered: boolean;
+  answer: string;
+  predicted: boolean;
+  groupProbability: number /* float64 */;
+}
+export interface QuestionPredictions {
+  questionId: number /* int64 */;
+  title: string;
+  calls: PredictionCall[];
+}
+/**
+ * Answer is the label of the target's real answer; Options follow the
+ * question's order.
+ */
+export interface PredictionCall {
+  targetId: number /* int64 */;
+  targetName: string;
+  answerId: number /* int64 */;
+  answer: string;
+  options: OptionShare[];
+  score: number /* float64 */;
+}
+/**
+ * Probability is in percent.
+ */
+export interface OptionShare {
+  optionId: number /* int64 */;
+  label: string;
+  probability: number /* float64 */;
 }
 export interface QuestionResult {
   questionId: number /* int64 */;
