@@ -3,6 +3,7 @@ import { useEffect, useId, useState, type KeyboardEvent } from "react";
 import { getResults } from "../api/client";
 import type { MyResults, ParticipantSession, Results, ScoredCall } from "../api/types.gen";
 import { ParticipantFrame } from "../components/ParticipantFrame";
+import { GroupTab } from "./GroupTab";
 import { percent, rankText, scaleMax, score, verdict } from "../domain/results";
 
 type Load = { kind: "loading" } | { kind: "failed" } | { kind: "ready"; results: Results };
@@ -106,10 +107,11 @@ export function ResultsPage({ session }: { session: ParticipantSession }) {
           {load.kind === "ready" && t.id === "me" && (
             <MeTab results={load.results} session={session} />
           )}
-          {load.kind === "ready" && t.id !== "me" && (
-            <p className="text-slate-600">
-              The {t.id === "group" ? "group's" : "persons'"} results will be shown here soon.
-            </p>
+          {load.kind === "ready" && t.id === "group" && (
+            <GroupTab results={load.results} meId={session.meId} />
+          )}
+          {load.kind === "ready" && t.id === "people" && (
+            <p className="text-slate-600">The persons' results will be shown here soon.</p>
           )}
         </div>
       ))}

@@ -125,6 +125,9 @@ func TestScoreRanksPredictorsByTheirMeanBrierScore(t *testing.T) {
 	if n := len(got.Calls); n != 9 {
 		t.Errorf("calls = %d, want 9 (3 scored predictors × 3 targets)", n)
 	}
+	if want := []int64{cem, dan}; !slices.Equal(got.Unranked, want) {
+		t.Errorf("unranked = %v, want %v", got.Unranked, want)
+	}
 }
 
 func TestScoreCountsTargetsWhoAnsweredAfterTheLockAsUniform(t *testing.T) {
@@ -153,6 +156,9 @@ func TestScoreLeavesAPredictorWithoutTargetsUnranked(t *testing.T) {
 
 	if len(got.Ranking) != 0 || len(got.Predictability) != 0 {
 		t.Errorf("ranking %v, predictability %v, want both empty", standings(got.Ranking), standings(got.Predictability))
+	}
+	if want := []int64{1, 2}; !slices.Equal(got.Unranked, want) {
+		t.Errorf("unranked = %v, want %v (locked, but nobody to predict)", got.Unranked, want)
 	}
 }
 
