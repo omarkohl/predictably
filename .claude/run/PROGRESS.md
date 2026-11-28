@@ -1,6 +1,6 @@
 # Progress (older entries: jj history)
 
-Next: step 14.
+Next: step 15.
 
 ## Facts for later steps
 
@@ -20,7 +20,11 @@ Next: step 14.
   `storetest.New(t)` gives a fresh migrated SQLite file.
 - `make precommit` = format lint typecheck generate-check test test-e2e. Go coverage over
   `./internal/...` (minimum 85 %, 92 % now); web domain coverage via Vitest. Raise, never lower.
-- `make dev` runs the Go API (`ADMIN_PASSWORD=dev`, `DATA_DIR=data`) and Vite.
+- `make dev` runs `cmd/devseed` (seeds an empty `DATA_DIR` through `internal/devseed`), then the
+  Go API (`ADMIN_PASSWORD=dev`, `DATA_DIR=data`) and Vite.
+  The seed uses a fixed clock (2026-01-01 18:00 UTC) and `fake.NewRandom(1)`, so codes repeat;
+  the cookie secret is created with real randomness first. Seeded names are held by devices
+  nobody has (release one to play as it).
 - The Dockerfile builds only `./cmd/predictably`.
 - E2E: run with `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome`.
 - Docker here: start `dockerd`; build a copy of the Dockerfile with the proxy CA

@@ -20,9 +20,12 @@ web/node_modules: web/package.json web/package-lock.json
 	touch web/node_modules
 
 # Go API on PORT (default 8080), Vite with hot reload on VITE_PORT (default 5173).
+# An empty DATA_DIR (default data) first gets one example session in each state.
 dev: web/node_modules
-	@trap 'kill 0' EXIT; \
-	ADMIN_PASSWORD=$${ADMIN_PASSWORD:-dev} go run ./cmd/predictably & \
+	@export ADMIN_PASSWORD=$${ADMIN_PASSWORD:-dev} DATA_DIR=$${DATA_DIR:-data}; \
+	go run ./cmd/devseed || exit 1; \
+	trap 'kill 0' EXIT; \
+	go run ./cmd/predictably & \
 	cd web && npx vite
 
 build: build-web build-go
