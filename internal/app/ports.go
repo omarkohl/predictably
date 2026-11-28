@@ -17,4 +17,5 @@ type Random interface {
 
 type Store interface {
 	Ping(ctx context.Context) error
+	Secret(ctx context.Context, name string, candidate []byte) ([]byte, error)
 }

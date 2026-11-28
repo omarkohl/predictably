@@ -10,3 +10,5 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **Docker image**: Predictably runs as one small container that keeps its data
   in one volume; releases are published for x86 and ARM servers.
+- **Admin login**: the host logs in at `/admin` with the `ADMIN_PASSWORD` and
+  stays logged in on that device for 30 days or until logging out.

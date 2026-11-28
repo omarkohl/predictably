@@ -7,3 +7,7 @@ type HealthResponse struct {
 type ErrorResponse struct {
 	Error string `json:"error"`
 }
+
+type LoginRequest struct {
+	Password string `json:"password"`
+}

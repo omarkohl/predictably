@@ -57,3 +57,17 @@ func (s *Store) Ping(ctx context.Context) error {
 	}
 	return nil
 }
+
+// Secret stores candidate under name unless a value is already there, and
+// returns the stored value.
+func (s *Store) Secret(ctx context.Context, name string, candidate []byte) ([]byte, error) {
+	if _, err := s.db.ExecContext(ctx,
+		"INSERT INTO secret (name, value) VALUES (?, ?) ON CONFLICT (name) DO NOTHING", name, candidate); err != nil {
+		return nil, fmt.Errorf("store secret %s: %w", name, err)
+	}
+	var value []byte
+	if err := s.db.QueryRowContext(ctx, "SELECT value FROM secret WHERE name = ?", name).Scan(&value); err != nil {
+		return nil, fmt.Errorf("read secret %s: %w", name, err)
+	}
+	return value, nil
+}
