@@ -70,3 +70,19 @@ export async function answerAndLock(browser: Browser, code: string, name: string
   await phone.getByRole("dialog").getByRole("button", { name: "Yes, lock my answers" }).click();
   return phone;
 }
+
+export async function lockWhenTired(phone: Page, left: number) {
+  await phone
+    .getByRole("button", { name: `I'm tired, lock now (${String(left)} left at default)` })
+    .click();
+  await phone
+    .getByRole("dialog", { name: "Lock your predictions?" })
+    .getByRole("button", { name: "Yes, lock my predictions" })
+    .click();
+  await expect(phone.getByRole("heading", { name: "Waiting for the reveal" })).toBeVisible();
+}
+
+export async function moveTo(page: Page, button: string, confirm: string) {
+  await page.getByRole("button", { name: button }).click();
+  await page.getByRole("dialog").getByRole("button", { name: confirm }).click();
+}

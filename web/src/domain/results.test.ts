@@ -5,9 +5,11 @@ import {
   extremes,
   names,
   percent,
+  rankingRows,
   rankText,
   scaleMax,
   score,
+  screenPages,
   verdict,
 } from "./results";
 
@@ -102,5 +104,46 @@ describe("answerLine", () => {
 
   it("says so when nothing was answered", () => {
     expect(answerLine(["", ""])).toBe("No answers");
+  });
+});
+
+describe("rankingRows", () => {
+  const p = (name: string, s: number) => ({ personId: s, name, score: s, rank: 1 });
+
+  it("puts the reference line before the first score at or above it", () => {
+    expect(rankingRows([p("Ana", 0.2), p("Ben", 0.5), p("Cem", 0.9)], 0.5)).toEqual([
+      { kind: "person", person: p("Ana", 0.2) },
+      { kind: "reference" },
+      { kind: "person", person: p("Ben", 0.5) },
+      { kind: "person", person: p("Cem", 0.9) },
+    ]);
+  });
+
+  it("puts it last when everyone beat it", () => {
+    expect(rankingRows([p("Ana", 0.2)], 0.5).at(-1)).toEqual({ kind: "reference" });
+  });
+});
+
+describe("screenPages", () => {
+  const results = {
+    questions: [{ questionId: 1 }, { questionId: 2 }],
+    predictability: [{ personId: 1 }],
+  };
+
+  it("shows each question, then the most predictable person, then the ranking", () => {
+    expect(screenPages(results).map((page) => page.kind)).toEqual([
+      "answers",
+      "answers",
+      "predictable",
+      "ranking",
+    ]);
+  });
+
+  it("leaves out the most predictable person when nobody was predicted", () => {
+    expect(screenPages({ ...results, predictability: [] }).map((page) => page.kind)).toEqual([
+      "answers",
+      "answers",
+      "ranking",
+    ]);
   });
 });

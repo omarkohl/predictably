@@ -34,3 +34,6 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Results**: after the reveal, participants see their score against a "no
   idea" guess, best and worst calls, the ranking, the most predictable person,
   and each person's answers and predictions; the host sees the same.
+- **Beamer view**: a projector screen, linked from the session page, shows the
+  QR code, the code and who is done; after the reveal, the answers, the most
+  predictable person and the ranking, page by page.

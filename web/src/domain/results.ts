@@ -51,3 +51,36 @@ export function answerLine(answers: readonly string[]): string {
   const given = answers.filter((a) => a !== "");
   return given.length === 0 ? "No answers" : given.join(" · ");
 }
+
+export type RankingRow<P> = { kind: "person"; person: P } | { kind: "reference" };
+
+export function rankingRows<P extends { score: number }>(
+  ranking: readonly P[],
+  reference: number,
+): RankingRow<P>[] {
+  const rows: RankingRow<P>[] = [];
+  let placed = false;
+  for (const person of ranking) {
+    if (!placed && person.score >= reference) {
+      rows.push({ kind: "reference" });
+      placed = true;
+    }
+    rows.push({ kind: "person", person });
+  }
+  if (!placed) rows.push({ kind: "reference" });
+  return rows;
+}
+
+export type ScreenPage<Q> =
+  { kind: "answers"; question: Q } | { kind: "predictable" } | { kind: "ranking" };
+
+export function screenPages<Q>(results: {
+  questions: readonly Q[];
+  predictability: readonly unknown[];
+}): ScreenPage<Q>[] {
+  return [
+    ...results.questions.map((question) => ({ kind: "answers" as const, question })),
+    ...(results.predictability.length > 0 ? [{ kind: "predictable" as const }] : []),
+    { kind: "ranking" },
+  ];
+}
