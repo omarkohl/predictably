@@ -37,6 +37,16 @@ func (s *server) personResults(w http.ResponseWriter, r *http.Request) {
 	s.writeJSON(w, http.StatusOK, personResults(v))
 }
 
+func (s *server) adminPersonResults(w http.ResponseWriter, r *http.Request) {
+	personID, _ := strconv.ParseInt(r.PathValue("person"), 10, 64)
+	v, err := s.app.AdminPersonResults(r.Context(), adminToken(r), r.PathValue("code"), personID)
+	if err != nil {
+		s.writeError(w, err)
+		return
+	}
+	s.writeJSON(w, http.StatusOK, personResults(v))
+}
+
 func personResults(v app.PersonResultsView) PersonResults {
 	names := map[int64]string{}
 	for _, p := range v.Session.Persons {

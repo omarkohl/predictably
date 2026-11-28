@@ -1,6 +1,6 @@
 # Progress (older entries: jj history)
 
-Next: step 11c.
+Next: step 12.
 
 ## Facts for later steps
 
@@ -153,12 +153,12 @@ Next: step 11c.
   `percent`, `verdict`, `rankText`, `scaleMax`, `extremes`, `names`. `ResultsView` (app) holds
   `Session`, `Results`, `MeID`, `Misses`/`Best`, `Counts` and `Answers` (`domain.LockedAnswers`);
   httpapi only maps it. 11b: wire `Results.people` (rank order, then unranked, answer labels);
-  `domain.Call.Probabilities`, `domain.MeanOnAnswers`; `app.PersonResults(ctx, code, personID)`
-  (no admin variant yet: 11c adds `AdminPersonResults` + `GET /api/admin/sessions/{code}/results/
-  persons/{person}`, sharing `a.revealed`); public `GET /api/sessions/{code}/results/persons/{person}`.
-  Web: `pages/PeopleTab.tsx`, `pages/PersonPage.tsx` (takes `results`, `backLabel`, `onBack`; 11c
-  can reuse it with an admin fetch). ResultsPage keeps tab and person in the URL (`?tab=`,
-  `?person=`, link state `from`). E2E `e2e/results.spec.ts` drives the flow
+  `domain.Call.Probabilities`, `domain.MeanOnAnswers`; `app.PersonResults`/`AdminPersonResults`;
+  `GET /api/sessions/{code}/results/persons/{person}` and the admin twin. Web:
+  `pages/ResultsTabs.tsx` (`loadResults`, `loadPerson`, `meId`, optional `me` render prop = Me
+  tab; tab and person in the URL query `?tab=`/`?person=`, link state `from`), used by
+  `ResultsPage` (participant) and `AdminResults` on the admin session page (11c, Group + People,
+  shown only in Revealed). Step 12 can reuse `GroupTab` and the domain helpers. E2E `e2e/results.spec.ts` drives the flow
   to the reveal (Ana, Ben; extend it rather than add a new full flow).
 - `make dev` still has no seed data ("one session in each state"); add it once participants exist.
 
@@ -263,6 +263,12 @@ Next: step 11c.
   bars for every option, the real answer outlined in green with a "real answer" tag. The group
   mean on an answer counts scored predictors only (uniform where they set nothing). Anyone who
   can open the results (also without a name) can open every person page.
+- Admin results (11c): a "Results" section right under the state panel on the admin session page,
+  only while Revealed (no admin exception in the requirements; before the reveal the admin keeps
+  "Show values"). Default tab Group; the admin has no Me tab and no "(you)". The section has no
+  heading of its own (labelled "Results"), so the tab headings stay h2 like Overview. Leaving
+  Revealed clears `?tab=`/`?person=` from the admin URL. A person page scrolls its back button
+  into view only when it is off-screen.
 
 ## Not done, not fixed
 

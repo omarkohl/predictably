@@ -34,8 +34,7 @@ Rules for every step:
 - [x] 10 Scoring (big.Rat Brier, ranking, reference, predictability), results API after Revealed only, results page with tabs and the Me tab.
 - [x] 11a Group tab: answer counts, ranking with the reference line, most/least predictable.
 - [x] 11b People tab and person page (answers, group mean on each answer, all predictions), "All my predictions".
-- [ ] 11c **Admin results.** The admin session page shows the same results (tabs without Me) once
-      Revealed, via the admin results route.
+- [x] 11c Admin results: Group and People tabs and person pages on the admin session page once Revealed.
 - [ ] 12 **Beamer view.** `/<code>/screen`, no login. Before the reveal: title, large QR code
       (generated locally, no external service), short code, names with checks (polling). After the
       reveal: answer distribution, ranking with reference line, most predictable person; arrow keys

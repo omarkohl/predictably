@@ -3,7 +3,7 @@ import { useId, type ReactNode } from "react";
 import type { QuestionResult, RankedPerson, Results } from "../api/types.gen";
 import { extremes, names, score } from "../domain/results";
 
-export function GroupTab({ results, meId }: { results: Results; meId: number }) {
+export function GroupTab({ results, meId }: { results: Results; meId?: number | undefined }) {
   return (
     <>
       <Ranking results={results} meId={meId} />
@@ -18,7 +18,7 @@ export function GroupTab({ results, meId }: { results: Results; meId: number }) 
   );
 }
 
-function Ranking({ results, meId }: { results: Results; meId: number }) {
+function Ranking({ results, meId }: { results: Results; meId?: number | undefined }) {
   const id = useId();
   const reference = (
     <li
