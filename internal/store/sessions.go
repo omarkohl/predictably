@@ -191,15 +191,19 @@ func loadSession(ctx context.Context, q querier, code string) (domain.Session, e
 		return domain.Session{}, err
 	}
 	persons := map[int64]int{}
-	err = scanEach(ctx, q, "SELECT id, name, device, answers_locked_at, order_seed FROM person WHERE session_id = ? ORDER BY position",
+	err = scanEach(ctx, q, `SELECT id, name, device, answers_locked_at, order_seed, predictions_locked_at
+		FROM person WHERE session_id = ? ORDER BY position`,
 		s.ID, func(rows *sql.Rows) error {
 			p := domain.Person{Answers: map[int64]int64{}}
-			var locked int64
-			if err := rows.Scan(&p.ID, &p.Name, &p.Device, &locked, &p.OrderSeed); err != nil {
+			var locked, predicted int64
+			if err := rows.Scan(&p.ID, &p.Name, &p.Device, &locked, &p.OrderSeed, &predicted); err != nil {
 				return err //nolint:wrapcheck // scanEach wraps it
 			}
 			if locked != 0 {
 				p.AnswersLockedAt = time.Unix(0, locked).UTC()
+			}
+			if predicted != 0 {
+				p.PredictionsLockedAt = time.Unix(0, predicted).UTC()
 			}
 			persons[p.ID] = len(s.Persons)
 			s.Persons = append(s.Persons, p)

@@ -6,7 +6,8 @@ import type { ParticipantPerson, ParticipantSession } from "../api/types.gen";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { ParticipantFrame as Frame } from "../components/ParticipantFrame";
 import { AnswersLocked, AnswerStep } from "./AnswerStep";
-import { PredictionsLocked, PredictionStep } from "./PredictionStep";
+import { PredictionStep } from "./PredictionStep";
+import { WaitingScreen } from "./WaitingScreen";
 
 const pollMs = 3000;
 
@@ -31,9 +32,11 @@ export function ParticipantPage() {
   const [load, setLoadNow] = useState<Load>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
   const loads = useRef(0);
+  const [adding, setAdding] = useState(false);
   const setLoad = useCallback((next: Load) => {
     loads.current += 1;
     setLoadNow(next);
+    if (next.kind !== "ready" || next.session.newTargets.length === 0) setAdding(false);
   }, []);
   // A poll that started before a lock answered would bring back the old step.
   const fetchFresh = useCallback(
@@ -55,8 +58,7 @@ export function ParticipantPage() {
     };
   }, [code, attempt, setLoad]);
 
-  const live =
-    load.kind === "ready" && (load.session.state === "draft" || load.session.state === "open");
+  const live = load.kind === "ready" && load.session.state !== "revealed";
   // After the first load, a failed poll keeps the last view: phones on patchy
   // wifi would otherwise lose an open dialog.
   const refreshQuietly = useCallback(() => {
@@ -74,6 +76,10 @@ export function ParticipantPage() {
       setDraftRound((n) => n + 1);
     });
   }, [fetchFresh, setLoad]);
+
+  const leaveAdding = useCallback(() => {
+    setAdding(false);
+  }, []);
 
   useEffect(() => {
     if (!live) return;
@@ -142,6 +148,7 @@ export function ParticipantPage() {
   }
   if (me !== undefined && session.state === "open") {
     const onLocked = (s: ParticipantSession) => {
+      setAdding(false);
       setLoad({ kind: "ready", session: s });
     };
     if (!session.answersLocked) {
@@ -156,7 +163,37 @@ export function ParticipantPage() {
         />
       );
     }
-    if (session.predictionsLocked) return <PredictionsLocked session={session} />;
+    if (session.predictionsLocked && adding && session.newTargets.length > 0) {
+      return (
+        <PredictionStep
+          key={draftRound}
+          session={session}
+          only={session.newTargets}
+          onLocked={onLocked}
+          onStale={refreshQuietly}
+          onDraftRefused={reloadDrafts}
+          onLeave={leaveAdding}
+        />
+      );
+    }
+    if (session.predictionsLocked) {
+      return (
+        <WaitingScreen
+          session={session}
+          onPredictNew={() => {
+            void fetchLoad(code).then((next) => {
+              if (next.kind !== "failed") setLoad(next);
+              if (
+                next.kind === "failed" ||
+                (next.kind === "ready" && next.session.newTargets.length > 0)
+              ) {
+                setAdding(true);
+              }
+            });
+          }}
+        />
+      );
+    }
     if (session.targets.length === 0) return <AnswersLocked session={session} />;
     return (
       <PredictionStep
@@ -168,16 +205,15 @@ export function ParticipantPage() {
       />
     );
   }
+  if (me !== undefined && session.state === "ended") {
+    return <WaitingScreen session={session} />;
+  }
   if (me !== undefined) {
     return (
       <Frame title={session.title}>
         <p className="break-words text-slate-600">{session.title}</p>
         <h1 className="text-3xl font-bold tracking-tight">Hi {me.name}!</h1>
-        <p className="text-slate-700">
-          {session.state === "revealed"
-            ? "The results are revealed. They will appear here."
-            : "The session has ended. Wait for the host to reveal the results."}
-        </p>
+        <p className="text-slate-700">The results are revealed. They will appear here.</p>
       </Frame>
     );
   }
