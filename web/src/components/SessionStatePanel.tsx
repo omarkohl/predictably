@@ -47,7 +47,7 @@ const transitions: Record<string, Transition> = {
   "ended>open": {
     button: "Reopen session",
     title: (t) => `Reopen “${t}”?`,
-    body: "Participants can answer and predict again. Answers and predictions that are already locked stay locked.",
+    body: "Participants can answer and predict again. Answers and predictions that are already locked stay locked; drafts were discarded when the session ended.",
     confirm: "Reopen session",
     back: true,
   },

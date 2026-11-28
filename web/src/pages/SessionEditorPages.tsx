@@ -1,15 +1,17 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import {
   changeState,
   createSession,
+  getOverview,
   getSession,
+  NotLoggedInError,
   RefusedError,
   releaseName,
   updateSession,
 } from "../api/client";
-import type { Session } from "../api/types.gen";
+import type { AdminOverview, Session } from "../api/types.gen";
 import { Icon } from "../components/icons";
 import {
   draftFromSession,
@@ -17,6 +19,7 @@ import {
   SessionForm,
   type FormLock,
 } from "../components/SessionForm";
+import { SessionOverview } from "../components/SessionOverview";
 import { SessionStatePanel } from "../components/SessionStatePanel";
 import { failureMessage, useAdmin, type AdminContext } from "./adminContext";
 
@@ -39,6 +42,65 @@ function stateFailure(admin: AdminContext, error: unknown): string | null {
 }
 
 const locks: Record<string, FormLock> = { draft: "none", open: "structure" };
+
+const pollMs = 2500;
+
+// Polled apart from the session, so new names and checks show up without
+// resetting a form the admin is editing.
+function useOverview(admin: AdminContext, code: string, state: string | undefined) {
+  const [polled, setPolled] = useState<{ overview: AdminOverview; seenIn: string } | null>(null);
+  const [stale, setStale] = useState(false);
+  const releases = useRef(0);
+
+  useEffect(() => {
+    if (state === undefined || state === "draft") return;
+    let current = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const load = () => {
+      const before = releases.current;
+      getOverview(code).then(
+        (o) => {
+          if (!current) return;
+          if (releases.current === before) setPolled({ overview: o, seenIn: state });
+          setStale(false);
+          timer = setTimeout(load, pollMs);
+        },
+        (err: unknown) => {
+          if (!current) return;
+          if (err instanceof NotLoggedInError) {
+            admin.loggedOut();
+            return;
+          }
+          setStale(true);
+          timer = setTimeout(load, pollMs);
+        },
+      );
+    };
+    load();
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [admin, code, state]);
+
+  const released = useCallback((personId: number) => {
+    releases.current += 1;
+    setPolled(
+      (p) =>
+        p && {
+          ...p,
+          overview: {
+            ...p.overview,
+            persons: p.overview.persons.map((x) =>
+              x.id === personId ? { ...x, claimed: false } : x,
+            ),
+          },
+        },
+    );
+  }, []);
+
+  return { polled, stale, released };
+}
 
 function EditorFrame({
   heading,
@@ -107,6 +169,25 @@ export function EditSessionPage() {
   const onDirtyChange = useCallback((d: boolean) => {
     setDirty(d);
   }, []);
+  const { polled, stale, released } = useOverview(admin, code, session?.state);
+  const overview = polled?.overview ?? null;
+  // Another tab or phone changed the state: reload, so buttons and form lock follow.
+  const changedElsewhere =
+    polled !== null && polled.seenIn === session?.state && polled.overview.state !== session.state;
+  useEffect(() => {
+    if (!changedElsewhere) return;
+    let current = true;
+    getSession(code).then(
+      (s) => {
+        if (current) setSession(s);
+      },
+      () => undefined,
+    );
+    return () => {
+      current = false;
+    };
+  }, [changedElsewhere, code]);
+  const claimed = (overview?.persons ?? session?.persons ?? []).filter((p) => p.claimed);
 
   useEffect(() => {
     let current = true;
@@ -157,16 +238,28 @@ export function EditSessionPage() {
           }}
         />
       )}
+      {session !== null && session.state !== "draft" && (
+        <SessionOverview
+          code={session.code}
+          questions={session.questions}
+          overview={overview}
+          stale={stale}
+          failure={(err) =>
+            failureMessage(admin, err, "Could not load the values: the server is not reachable.")
+          }
+        />
+      )}
       {session !== null && (
         <SessionForm
           key={`${session.code}-${session.state}`}
           initial={draftFromSession(session)}
           lock={locks[session.state] ?? "all"}
           onDirtyChange={onDirtyChange}
-          claimed={new Set(session.persons.filter((p) => p.claimed).map((p) => p.id))}
+          claimed={new Set(claimed.map((p) => p.id))}
           onRelease={async (personId) => {
             try {
               setSession(await releaseName(session.code, personId));
+              released(personId);
             } catch (err) {
               return failureMessage(
                 admin,

@@ -54,6 +54,8 @@ func (s *server) routes() []route {
 		{"POST /api/admin/sessions/{code}/duplicate", s.duplicateSession},
 		{"POST /api/admin/sessions/{code}/state", s.changeState},
 		{"POST /api/admin/sessions/{code}/release", s.releaseName},
+		{"GET /api/admin/sessions/{code}/overview", s.overview},
+		{"GET /api/admin/sessions/{code}/persons/{person}/values", s.personValues},
 		{"GET /api/sessions/{code}", s.participantSession},
 		{"POST /api/sessions/{code}/join", s.join},
 		{"POST /api/sessions/{code}/answer", s.saveAnswer},

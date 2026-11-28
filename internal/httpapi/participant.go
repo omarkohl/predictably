@@ -159,15 +159,18 @@ func participantSession(v app.ParticipantView) ParticipantSession {
 	resp.NotAnswered = v.NotAnswered
 	resp.PredictionsLocked = v.MyPredictions.Locked()
 	resp.NewTargets = v.NewTargets
-	resp.Predictions = make([]Prediction, 0, len(v.MyPredictions.Values))
-	for k, p := range v.MyPredictions.Values {
-		resp.Predictions = append(resp.Predictions, Prediction{
-			TargetID: k.Target, QuestionID: k.Question, OptionID: k.Option, Probability: p,
-		})
+	resp.Predictions = predictions(v.MyPredictions.Values)
+	return resp
+}
+
+func predictions(values map[domain.PredictionKey]string) []Prediction {
+	list := make([]Prediction, 0, len(values))
+	for k, p := range values {
+		list = append(list, Prediction{TargetID: k.Target, QuestionID: k.Question, OptionID: k.Option, Probability: p})
 	}
-	slices.SortFunc(resp.Predictions, func(a, b Prediction) int {
+	slices.SortFunc(list, func(a, b Prediction) int {
 		return cmp.Or(cmp.Compare(a.TargetID, b.TargetID), cmp.Compare(a.QuestionID, b.QuestionID),
 			cmp.Compare(a.OptionID, b.OptionID))
 	})
-	return resp
+	return list
 }

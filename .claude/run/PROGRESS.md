@@ -1,6 +1,6 @@
 # Progress (older entries: jj history)
 
-Next: step 9.
+Next: step 10.
 
 ## Facts for later steps
 
@@ -131,6 +131,18 @@ Next: step 9.
   `only` + `onLeave` ("Not now" waits until drafts are saved; unmount flushes, never drops
   drafts); the lock always sends the full set over all targets. E2E helpers
   `createTwoQuestionSession`, `answerAndLock` in `web/e2e/helpers.ts`.
+- Admin overview (9): `Store.SessionPredictions(code)` loads the session and everyone's
+  predictions in one transaction (reuse it for scoring in step 10). `domain.PredictedTargets`.
+  `app.Overview` / `app.PersonValues` (locked data only, via `LockedPredictions`; unknown
+  person → `ErrUnknownPerson` 404). API `GET /api/admin/sessions/{code}/overview` (checks and
+  counts, no values) and `.../persons/{person}/values`. Web: `components/SessionOverview.tsx`
+  on the editor page (not in Draft), polled every 2.5 s by `useOverview` apart from the
+  session, so the form keeps its edits; the form's Release buttons follow the polled `claimed`.
+  `web/src/domain/personValues.ts` turns stored values into full distributions for display.
+  The page reloads the session when the polled state differs (changed on another device), and
+  ignores polls that started before a Release. **Step 10:** after End all stored predictions
+  and answers are locked data, but still read predictions through `domain.LockedPredictions`
+  (and `SessionPredictions` for everyone's) so scoring stays right if drafts ever survive.
 - `make dev` still has no seed data ("one session in each state"); add it once participants exist.
 
 ## Questions (owner)
@@ -175,17 +187,27 @@ Next: step 9.
   renamed (counted as a text fix). Removing a saved person of an Open session asks first and is
   deleted on Save, not at once. State buttons are disabled while the form has unsaved changes.
   Every transition asks for confirmation; Revealing and going back use a red confirm button.
-- A state change sends the state the admin saw (`from`); a stale page gets 409. Step 9 decides
-  whether Ended discards unlocked drafts at once (requirements) or only ignores them, which
-  decides what Reopen brings back; the Reopen dialog says only that locked data stays locked.
+- A state change sends the state the admin saw (`from`); a stale page gets 409.
+- Ending discards drafts, as the requirements say literally (Scoring: "Unlocked drafts are
+  discarded when the session ends"): Open→Ended runs `domain.DiscardDrafts` in
+  `app.ChangeState` (one transaction via `Store.UpdateSessionPredictions`). It deletes draft
+  answers of persons without locked answers, all predictions of persons without a prediction
+  lock, and drafts about persons who answered after the predictor's lock. A Reopen therefore
+  starts with empty drafts; the Reopen dialog says so. Hiding results (Revealed→Ended) discards
+  nothing.
+- Overview: "predicted N of M" counts targets with at least one locked value (any question)
+  out of all current targets, including late ones; shown only once predictions are locked.
+  "Show values" is offered once a person answered; before the reveal it first asks with the
+  participant warning, after the reveal it opens directly. Values open in a dialog and are not
+  polled. A failed poll keeps the last overview with a "Not up to date" note.
 - Joining: a phone holds one name per session and cannot switch by itself (the host releases);
   choosing a name asks "Are you X?" first. Names can be chosen only while Open; in Ended a phone
   without a name sees "ended". A participant sees all names with a "taken" mark (no answers).
   The code field accepts capitals, spaces and a pasted link. A Draft shows its title on the
   "not open yet" page and switches by itself when opened.
 - The admin may release a name in any state (the API does not check; the UI shows the button
-  only in Draft/Open), e.g. before reopening an ended session. The admin editor does not poll,
-  so names chosen later get their Release button after a reload; step 9's overview polls.
+  only in Draft/Open), e.g. before reopening an ended session. The editor's Release buttons
+  follow the polled overview (step 9).
 - Answering: all questions on one page, draft saved per tap (no debounce), lock sends the full
   set of answers so a lost draft cannot change what was confirmed; a repeated identical lock
   succeeds (retries), a different one is 409. The description is collapsed ("Details") by

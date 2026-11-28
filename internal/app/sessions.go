@@ -61,8 +61,15 @@ func (a *App) ChangeState(ctx context.Context, token, code string, from, to doma
 	if err := a.requireAdmin(token); err != nil {
 		return domain.Session{}, err
 	}
-	s, err := a.store.UpdateSession(ctx, code, func(current domain.Session) (domain.Session, error) {
-		return domain.ChangeState(current, from, to)
+	s, err := a.store.UpdateSessionPredictions(ctx, code, func(current domain.Session, all map[int64]domain.Predictions) (domain.Session, map[int64]domain.Predictions, error) {
+		next, err := domain.ChangeState(current, from, to)
+		if err != nil {
+			return domain.Session{}, nil, err //nolint:wrapcheck // wrapped below
+		}
+		if next.State == domain.StateEnded && current.State == domain.StateOpen {
+			next, all = domain.DiscardDrafts(next, all)
+		}
+		return next, all, nil
 	})
 	if err != nil {
 		return domain.Session{}, fmt.Errorf("change state of session %s: %w", code, err)

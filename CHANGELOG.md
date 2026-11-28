@@ -28,3 +28,6 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Waiting for the reveal**: after locking, participants see who has answered
   and predicted, and can still predict persons who answer later until the
   session ends.
+- **Live overview for the host**: the session page shows who has answered and
+  predicted, updated every few seconds; one person's answers and predictions
+  appear only when the host asks for them.
