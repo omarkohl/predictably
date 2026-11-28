@@ -9,6 +9,8 @@ type Call struct {
 	Predictor, Target, Question, Answer int64
 	Probability                         *big.Rat
 	Brier                               *big.Rat
+	// Probabilities follow the order of the question's options.
+	Probabilities []*big.Rat
 }
 
 type Standing struct {
@@ -107,7 +109,7 @@ func Score(s Session, all map[int64]Predictions) Results {
 				probabilities, ofAnswer := distribution(q, answer, values)
 				c := Call{
 					Predictor: predictor.ID, Target: target.ID, Question: q.ID, Answer: answer,
-					Probability: ofAnswer, Brier: brierOf(q, answer, probabilities),
+					Probability: ofAnswer, Brier: brierOf(q, answer, probabilities), Probabilities: probabilities,
 				}
 				r.Calls = append(r.Calls, c)
 				briers = append(briers, c.Brier)
@@ -135,6 +137,22 @@ func Score(s Session, all map[int64]Predictions) Results {
 	rankStandings(r.Ranking)
 	rankStandings(r.Predictability)
 	return r
+}
+
+// MeanOnAnswers maps question IDs to the mean probability the scored
+// predictors gave the target's real answer.
+func MeanOnAnswers(calls []Call, target int64) map[int64]*big.Rat {
+	byQuestion := map[int64][]*big.Rat{}
+	for _, c := range calls {
+		if c.Target == target {
+			byQuestion[c.Question] = append(byQuestion[c.Question], c.Probability)
+		}
+	}
+	out := make(map[int64]*big.Rat, len(byQuestion))
+	for q, ps := range byQuestion {
+		out[q] = mean(ps)
+	}
+	return out
 }
 
 func reference(questions []Question) *big.Rat {

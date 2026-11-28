@@ -1,6 +1,6 @@
 # Progress (older entries: jj history)
 
-Next: step 11b.
+Next: step 11c.
 
 ## Facts for later steps
 
@@ -147,13 +147,18 @@ Next: step 11b.
   (`big.Rat`, `Standing{PersonID, Score, Rank}`). `app.Results`/`app.AdminResults` →
   `ResultsView` (409 `ErrNotRevealed` unless Revealed). API `GET /api/sessions/{code}/results`,
   `GET /api/admin/sessions/{code}/results` (no admin UI yet), wire `Results` in types.go.
-  `pages/ResultsPage.tsx`: the People panel is a placeholder for 11b. 11a added
+  `pages/ResultsPage.tsx`. 11a added
   `domain.AnswerCounts` (answer.go), `Results.Unranked`, wire `questions` (option counts),
   `predictability`, `unranked`, and `pages/GroupTab.tsx`; `domain/results.ts` has `score`,
   `percent`, `verdict`, `rankText`, `scaleMax`, `extremes`, `names`. `ResultsView` (app) holds
-  `Session`, `Results`, `MeID`, `Misses`/`Best` and `Counts`; httpapi only maps it. For 11b the
-  API needs per-person answers and predictions with Brier scores (`Results.Calls` has them) and
-  the group's mean probability on each real answer. E2E `e2e/results.spec.ts` drives the flow
+  `Session`, `Results`, `MeID`, `Misses`/`Best`, `Counts` and `Answers` (`domain.LockedAnswers`);
+  httpapi only maps it. 11b: wire `Results.people` (rank order, then unranked, answer labels);
+  `domain.Call.Probabilities`, `domain.MeanOnAnswers`; `app.PersonResults(ctx, code, personID)`
+  (no admin variant yet: 11c adds `AdminPersonResults` + `GET /api/admin/sessions/{code}/results/
+  persons/{person}`, sharing `a.revealed`); public `GET /api/sessions/{code}/results/persons/{person}`.
+  Web: `pages/PeopleTab.tsx`, `pages/PersonPage.tsx` (takes `results`, `backLabel`, `onBack`; 11c
+  can reuse it with an admin fetch). ResultsPage keeps tab and person in the URL (`?tab=`,
+  `?person=`, link state `from`). E2E `e2e/results.spec.ts` drives the flow
   to the reveal (Ana, Ben; extend it rather than add a new full flow).
 - `make dev` still has no seed data ("one session in each state"); add it once participants exist.
 
@@ -250,6 +255,14 @@ Next: step 11b.
   "no idea" line (a separator, not a list item) sits before the first score at or above it. Unranked persons are listed under
   the ranking. With everyone tied for most predictable there is no "least" tile. Answer bars
   show counts only.
+- People/person page (11b): tab and person live in the URL query (`?tab=people`, `?person=ID`);
+  tab changes replace the history entry, opening a person pushes one, so the browser back button
+  returns to the tab it was opened from; the in-page "Back to People/Me" button does the same
+  (without history it replaces to the People tab). Unranked persons are listed after the ranked
+  ones with "no score". The person page lists predictions per question, one card per target with
+  bars for every option, the real answer outlined in green with a "real answer" tag. The group
+  mean on an answer counts scored predictors only (uniform where they set nothing). Anyone who
+  can open the results (also without a name) can open every person page.
 
 ## Not done, not fixed
 

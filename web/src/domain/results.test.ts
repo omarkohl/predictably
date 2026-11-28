@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { extremes, names, percent, rankText, scaleMax, score, verdict } from "./results";
+import {
+  answerLine,
+  extremes,
+  names,
+  percent,
+  rankText,
+  scaleMax,
+  score,
+  verdict,
+} from "./results";
 
 describe("score", () => {
   it.each([
@@ -83,5 +92,15 @@ describe("names", () => {
     [["Ana", "Ben", "Cem"], "Ana, Ben and Cem"],
   ])("joins %j as %j", (list, joined) => {
     expect(names(list)).toBe(joined);
+  });
+});
+
+describe("answerLine", () => {
+  it("joins the answers and skips unanswered questions", () => {
+    expect(answerLine(["Tea", "", "One box"])).toBe("Tea · One box");
+  });
+
+  it("says so when nothing was answered", () => {
+    expect(answerLine(["", ""])).toBe("No answers");
   });
 });

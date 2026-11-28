@@ -46,3 +46,8 @@ export function names(list: readonly string[]): string {
   if (list.length <= 1) return list.join("");
   return `${list.slice(0, -1).join(", ")} and ${list.at(-1) ?? ""}`;
 }
+
+export function answerLine(answers: readonly string[]): string {
+  const given = answers.filter((a) => a !== "");
+  return given.length === 0 ? "No answers" : given.join(" · ");
+}
