@@ -30,10 +30,12 @@ func TestEveryAdminRouteRefusesARequestWithoutTheAdminCookie(t *testing.T) {
 		path = wildcard.ReplaceAllString(path, "x")
 
 		for _, cookies := range [][]*http.Cookie{nil, {forged}} {
-			rec := send(t, env.handler, method, path, "{}", cookies...)
+			for _, body := range []string{"{}", "not json"} {
+				rec := send(t, env.handler, method, path, body, cookies...)
 
-			if rec.Code != http.StatusUnauthorized {
-				t.Errorf("%s with cookies %v: %d, want 401", pattern, cookies, rec.Code)
+				if rec.Code != http.StatusUnauthorized {
+					t.Errorf("%s with cookies %v and body %q: %d, want 401", pattern, cookies, body, rec.Code)
+				}
 			}
 		}
 	}

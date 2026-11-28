@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/omarkohl/predictably/internal/app"
+	"github.com/omarkohl/predictably/internal/domain"
 )
 
 type server struct {
@@ -45,6 +46,12 @@ func (s *server) routes() []route {
 		{"POST /api/login", s.login},
 		{"POST /api/logout", s.logout},
 		{"GET /api/admin/session", s.adminSession},
+		{"GET /api/admin/sessions", s.listSessions},
+		{"POST /api/admin/sessions", s.createSession},
+		{"GET /api/admin/sessions/{code}", s.getSession},
+		{"PUT /api/admin/sessions/{code}", s.updateSession},
+		{"DELETE /api/admin/sessions/{code}", s.deleteSession},
+		{"POST /api/admin/sessions/{code}/duplicate", s.duplicateSession},
 	}
 }
 
@@ -83,6 +90,12 @@ func (s *server) writeError(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, app.ErrWrongPassword), errors.Is(err, app.ErrNotLoggedIn):
 		s.writeJSON(w, http.StatusUnauthorized, ErrorResponse{Error: err.Error()})
+	case errors.Is(err, app.ErrNotFound):
+		s.writeJSON(w, http.StatusNotFound, ErrorResponse{Error: app.ErrNotFound.Error()})
+	case errors.Is(err, domain.ErrNotEditable):
+		s.writeJSON(w, http.StatusConflict, ErrorResponse{Error: domain.ErrNotEditable.Error()})
+	case errors.As(err, new(domain.InvalidError)):
+		s.writeJSON(w, http.StatusBadRequest, ErrorResponse{Error: invalidMessage(err)})
 	default:
 		s.logger.Error("request failed", "error", err)
 		s.writeJSON(w, http.StatusInternalServerError, ErrorResponse{Error: "internal error"})
@@ -95,4 +108,10 @@ func (s *server) writeJSON(w http.ResponseWriter, status int, body any) {
 	if err := json.NewEncoder(w).Encode(body); err != nil {
 		s.logger.Warn("write response", "error", err)
 	}
+}
+
+func invalidMessage(err error) string {
+	var invalid domain.InvalidError
+	errors.As(err, &invalid)
+	return invalid.Error()
 }

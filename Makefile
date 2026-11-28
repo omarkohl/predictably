@@ -2,7 +2,7 @@ GOLANGCI_LINT := go tool -modfile=tools/go.mod golangci-lint
 TYGO := go tool -modfile=tools/go.mod tygo
 GOVULNCHECK := go tool -modfile=tools/go.mod govulncheck
 GENERATED_TS := web/src/api/types.gen.ts
-GO_COVERAGE_MIN := 80
+GO_COVERAGE_MIN := 85
 GO_COVERPROFILE := bin/coverage.out
 DOCKER_IMAGE := predictably:dev
 E2E_PORT ?= 18080

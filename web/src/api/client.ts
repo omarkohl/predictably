@@ -1,10 +1,34 @@
-import type { LoginRequest } from "./types.gen";
+import type {
+  ErrorResponse,
+  LoginRequest,
+  Session,
+  SessionInput,
+  SessionList,
+  SessionSummary,
+} from "./types.gen";
+
+export class NotLoggedInError extends Error {
+  constructor() {
+    super("Not logged in as admin.");
+  }
+}
+
+export class RefusedError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
 
 function unexpected(res: Response): Error {
   return new Error(`The server answered ${String(res.status)} to ${res.url}.`);
 }
 
-async function call(method: "GET" | "POST", path: string, body?: unknown): Promise<Response> {
+type Method = "GET" | "POST" | "PUT" | "DELETE";
+
+async function call(method: Method, path: string, body?: unknown): Promise<Response> {
   return fetch(path, {
     method,
     credentials: "same-origin",
@@ -12,6 +36,21 @@ async function call(method: "GET" | "POST", path: string, body?: unknown): Promi
       ? {}
       : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body ?? {}) }),
   });
+}
+
+async function admin(method: Method, path: string, body?: unknown): Promise<Response> {
+  const res = await call(method, path, body);
+  if (res.ok) {
+    return res;
+  }
+  if (res.status === 401) {
+    throw new NotLoggedInError();
+  }
+  if (res.status === 400 || res.status === 404 || res.status === 409) {
+    const refusal = (await res.json()) as ErrorResponse;
+    throw new RefusedError(refusal.error, res.status);
+  }
+  throw unexpected(res);
 }
 
 export async function logIn(password: string): Promise<"ok" | "wrong-password"> {
@@ -42,4 +81,37 @@ export async function isLoggedInAsAdmin(): Promise<boolean> {
     return false;
   }
   throw unexpected(res);
+}
+
+function sessionPath(code: string): string {
+  return `/api/admin/sessions/${encodeURIComponent(code)}`;
+}
+
+export async function listSessions(): Promise<SessionSummary[]> {
+  const res = await admin("GET", "/api/admin/sessions");
+  return ((await res.json()) as SessionList).sessions;
+}
+
+export async function getSession(code: string): Promise<Session> {
+  const res = await admin("GET", sessionPath(code));
+  return (await res.json()) as Session;
+}
+
+export async function createSession(input: SessionInput): Promise<Session> {
+  const res = await admin("POST", "/api/admin/sessions", input);
+  return (await res.json()) as Session;
+}
+
+export async function updateSession(code: string, input: SessionInput): Promise<Session> {
+  const res = await admin("PUT", sessionPath(code), input);
+  return (await res.json()) as Session;
+}
+
+export async function deleteSession(code: string): Promise<void> {
+  await admin("DELETE", sessionPath(code));
+}
+
+export async function duplicateSession(code: string): Promise<Session> {
+  const res = await admin("POST", `${sessionPath(code)}/duplicate`);
+  return (await res.json()) as Session;
 }

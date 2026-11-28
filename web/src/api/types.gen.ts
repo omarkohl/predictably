@@ -12,3 +12,61 @@ export interface ErrorResponse {
 export interface LoginRequest {
   password: string;
 }
+/**
+ * Dates are RFC 3339 in UTC.
+ */
+export interface SessionSummary {
+  code: string;
+  title: string;
+  state: string;
+  createdAt: string;
+  questionCount: number /* int */;
+  personCount: number /* int */;
+}
+export interface SessionList {
+  sessions: SessionSummary[];
+}
+export interface Session {
+  code: string;
+  title: string;
+  state: string;
+  createdAt: string;
+  questions: Question[];
+  persons: Person[];
+}
+export interface Question {
+  id: number /* int64 */;
+  title: string;
+  description: string;
+  options: Option[];
+}
+export interface Option {
+  id: number /* int64 */;
+  label: string;
+}
+export interface Person {
+  id: number /* int64 */;
+  name: string;
+}
+/**
+ * An input item without an id is new; one with an id keeps its identity.
+ */
+export interface SessionInput {
+  title: string;
+  questions: QuestionInput[];
+  persons: PersonInput[];
+}
+export interface QuestionInput {
+  id?: number /* int64 */;
+  title: string;
+  description: string;
+  options: OptionInput[];
+}
+export interface OptionInput {
+  id?: number /* int64 */;
+  label: string;
+}
+export interface PersonInput {
+  id?: number /* int64 */;
+  name: string;
+}
