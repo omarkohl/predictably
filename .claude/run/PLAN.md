@@ -20,13 +20,7 @@ Rules for every step:
 ## Steps
 
 - [x] 1a Backend skeleton: Go module, layers, SQLite store with migrations, health, lint rules, ADRs 0001–0003.
-- [ ] 1b **Frontend skeleton.** `web/`: React, Vite, TypeScript (strict flags of §2), Tailwind,
-      ESLint `strictTypeChecked` + react-hooks + jsx-a11y, Prettier with the Tailwind plugin, Vitest,
-      `dependency-cruiser` (web-domain-stays-pure, no-circular; verify they fail on a violation),
-      `decimal.js`. Go embeds the build and serves the SPA (fallback to `index.html` for client
-      routes). TS types generated from Go API structs (`tygo`), `make generate` / `generate-check`.
-      Playwright with a 390 px viewport and one smoke test against the Go server. `make dev` runs
-      both servers.
+- [x] 1b Frontend skeleton: web/ (React, Vite, TS strict, Tailwind, ESLint, Prettier, Vitest, depcruise), SPA served by Go, tygo types, Playwright smoke test, make dev.
 - [ ] 1c **CI, image, release.** Multi-stage `Dockerfile` (non-root, minimal base). GitHub Actions:
       one job per `make` target, lockfile installs, SHA-pinned actions, least-privilege permissions,
       `govulncheck`, `npm audit --audit-level=high`, Markdown link check. Release workflow on
