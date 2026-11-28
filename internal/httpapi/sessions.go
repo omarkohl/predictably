@@ -66,6 +66,21 @@ func (s *server) duplicateSession(w http.ResponseWriter, r *http.Request) {
 	s.writeSession(w, http.StatusCreated, session, err)
 }
 
+func (s *server) changeState(w http.ResponseWriter, r *http.Request) {
+	if err := s.app.AdminSessionStatus(adminToken(r)); err != nil {
+		s.writeError(w, err)
+		return
+	}
+	var in StateChange
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxSessionBody)).Decode(&in); err != nil {
+		s.writeJSON(w, http.StatusBadRequest, ErrorResponse{Error: "the body must be a JSON state change"})
+		return
+	}
+	session, err := s.app.ChangeState(r.Context(), adminToken(r), r.PathValue("code"),
+		domain.State(in.From), domain.State(in.State))
+	s.writeSession(w, http.StatusOK, session, err)
+}
+
 // The admin check comes first, so a caller without the cookie learns nothing
 // about the body format.
 func (s *server) readSessionInput(w http.ResponseWriter, r *http.Request) (domain.Session, bool) {
@@ -98,12 +113,16 @@ func (s *server) writeSession(w http.ResponseWriter, status int, session domain.
 		return
 	}
 	resp := Session{
-		Code:      session.Code,
-		Title:     session.Title,
-		State:     string(session.State),
-		CreatedAt: formatTime(session.CreatedAt),
-		Questions: make([]Question, len(session.Questions)),
-		Persons:   make([]Person, len(session.Persons)),
+		Code:       session.Code,
+		Title:      session.Title,
+		State:      string(session.State),
+		CreatedAt:  formatTime(session.CreatedAt),
+		NextStates: []string{},
+		Questions:  make([]Question, len(session.Questions)),
+		Persons:    make([]Person, len(session.Persons)),
+	}
+	for _, next := range domain.NextStates(session.State) {
+		resp.NextStates = append(resp.NextStates, string(next))
 	}
 	for i, q := range session.Questions {
 		options := make([]Option, len(q.Options))

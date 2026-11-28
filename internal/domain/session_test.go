@@ -2,6 +2,7 @@ package domain_test
 
 import (
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -180,14 +181,139 @@ func TestEditRefusesIDsThatAreNotPartOfTheSession(t *testing.T) {
 	}
 }
 
-func TestEditRefusesASessionThatIsNoLongerADraft(t *testing.T) {
-	for _, state := range []domain.State{domain.StateOpen, domain.StateEnded, domain.StateRevealed} {
+func TestEditRefusesASessionThatHasEnded(t *testing.T) {
+	for _, state := range []domain.State{domain.StateEnded, domain.StateRevealed} {
 		current := storedSession()
 		current.State = state
 
 		if _, err := domain.Edit(current, storedSession()); !errors.Is(err, domain.ErrNotEditable) {
 			t.Errorf("%s: got %v, want ErrNotEditable", state, err)
 		}
+	}
+}
+
+func openSession() domain.Session {
+	s := storedSession()
+	s.State = domain.StateOpen
+	return s
+}
+
+func TestEditOfAnOpenSessionTakesTextFixesAndPersonChanges(t *testing.T) {
+	input := openSession()
+	input.Title = "Newcomb night, fixed"
+	input.Questions[0].Title = "Q1 fixed"
+	input.Questions[0].Description = "Now with a description"
+	input.Questions[1].Options[1].Label = "D fixed"
+	input.Persons = []domain.Person{{ID: 31, Name: "Anna"}, {Name: "Late Ben"}}
+
+	got, err := domain.Edit(openSession(), input)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got.State != domain.StateOpen || got.Title != "Newcomb night, fixed" || got.Questions[0].Title != "Q1 fixed" ||
+		got.Questions[0].Description != "Now with a description" || got.Questions[1].Options[1].Label != "D fixed" {
+		t.Errorf("text fixes not taken: %+v", got)
+	}
+	if len(got.Persons) != 2 || got.Persons[0].Name != "Anna" || got.Persons[1].Name != "Late Ben" {
+		t.Errorf("persons = %+v", got.Persons)
+	}
+}
+
+func TestEditOfAnOpenSessionDeletesAPerson(t *testing.T) {
+	input := openSession()
+	input.Persons = nil
+
+	got, err := domain.Edit(openSession(), input)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(got.Persons) != 0 {
+		t.Errorf("persons = %+v, want none", got.Persons)
+	}
+}
+
+func TestEditOfAnOpenSessionRefusesStructuralChanges(t *testing.T) {
+	tests := []struct {
+		name   string
+		change func(*domain.Session)
+	}{
+		{"add a question", func(s *domain.Session) {
+			s.Questions = append(s.Questions, domain.Question{Title: "Q3", Options: []domain.Option{{Label: "E"}, {Label: "F"}}})
+		}},
+		{"remove a question", func(s *domain.Session) { s.Questions = s.Questions[:1] }},
+		{"reorder questions", func(s *domain.Session) { s.Questions[0], s.Questions[1] = s.Questions[1], s.Questions[0] }},
+		{"add an option", func(s *domain.Session) {
+			s.Questions[0].Options = append(s.Questions[0].Options, domain.Option{Label: "New"})
+		}},
+		{"remove an option", func(s *domain.Session) {
+			s.Questions[1].Options = append(s.Questions[1].Options[:1], domain.Option{Label: "D"})
+		}},
+		{"reorder options", func(s *domain.Session) {
+			o := s.Questions[0].Options
+			o[0], o[1] = o[1], o[0]
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			input := openSession()
+			tt.change(&input)
+
+			_, err := domain.Edit(openSession(), input)
+
+			var invalid domain.InvalidError
+			if !errors.As(err, &invalid) || !strings.Contains(err.Error(), "Duplicate the session") {
+				t.Errorf("got %v, want an InvalidError that points to Duplicate", err)
+			}
+		})
+	}
+}
+
+func TestChangeStateFollowsTheAllowedTransitions(t *testing.T) {
+	allowed := map[domain.State][]domain.State{
+		domain.StateDraft:    {domain.StateOpen},
+		domain.StateOpen:     {domain.StateEnded},
+		domain.StateEnded:    {domain.StateOpen, domain.StateRevealed},
+		domain.StateRevealed: {domain.StateEnded},
+	}
+	all := []domain.State{domain.StateDraft, domain.StateOpen, domain.StateEnded, domain.StateRevealed}
+	for _, from := range all {
+		if got := domain.NextStates(from); !slices.Equal(got, allowed[from]) {
+			t.Errorf("NextStates(%s) = %v, want %v", from, got, allowed[from])
+		}
+		for _, to := range all {
+			current := storedSession()
+			current.State = from
+
+			got, err := domain.ChangeState(current, from, to)
+
+			if slices.Contains(allowed[from], to) {
+				if err != nil || got.State != to || got.Title != current.Title || len(got.Persons) != 1 {
+					t.Errorf("%s -> %s: got %+v, %v", from, to, got, err)
+				}
+			} else if !errors.Is(err, domain.ErrStateChange) {
+				t.Errorf("%s -> %s: got %v, want ErrStateChange", from, to, err)
+			}
+		}
+	}
+}
+
+func TestChangeStateRefusesAStaleStartingState(t *testing.T) {
+	current := storedSession()
+	current.State = domain.StateRevealed
+
+	if _, err := domain.ChangeState(current, domain.StateOpen, domain.StateEnded); !errors.Is(err, domain.ErrStateChange) {
+		t.Errorf("got %v, want ErrStateChange", err)
+	}
+}
+
+func TestChangeStateRefusesAnUnknownState(t *testing.T) {
+	_, err := domain.ChangeState(storedSession(), domain.StateDraft, "archived")
+
+	var invalid domain.InvalidError
+	if !errors.As(err, &invalid) {
+		t.Errorf("got %v, want InvalidError", err)
 	}
 }
 

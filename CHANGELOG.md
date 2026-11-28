@@ -14,3 +14,5 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   stays logged in on that device for 30 days or until logging out.
 - **Sessions**: the host creates, edits, duplicates and deletes sessions with
   questions, options and names on the phone; each session gets a short code.
+- **Session states**: the host opens, ends and reveals a session, and can step
+  back; while open, typos can be fixed and persons added or removed.

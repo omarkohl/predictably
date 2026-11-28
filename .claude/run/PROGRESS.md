@@ -1,6 +1,6 @@
 # Progress (older entries: jj history)
 
-Next: step 4.
+Next: step 5.
 
 ## Facts for later steps
 
@@ -63,7 +63,13 @@ Next: step 4.
 - Admin API: `/api/admin/sessions[/{code}[/duplicate]]`; admin web routes `/admin`,
   `/admin/new`, `/admin/sessions/:code` (editor) under `AdminLayout` (auth gate,
   `useAdmin().loggedOut()` on 401). E2E helper `logInAsAdmin` in `web/e2e/helpers.ts`.
-- `make dev` has no seed data yet (no sessions exist); add "one session in each state" with step 4.
+- States (step 4): `domain.ChangeState`/`NextStates` (transition table), `ErrStateChange` → 409;
+  `POST /api/admin/sessions/{code}/state {"from","state"}`; wire `Session.nextStates`. `domain.Edit`
+  in Open refuses any change to question/option IDs or order (InvalidError pointing to
+  Duplicate), Ended/Revealed → `ErrNotEditable`. Deleting a person deletes the `person` row:
+  later tables must reference it `ON DELETE CASCADE`. Web: `SessionStatePanel` (region "Session
+  state", confirm dialog per transition), `SessionForm` `lock` = none/structure/all.
+- `make dev` still has no seed data ("one session in each state"); add it once participants exist.
 
 ## Questions (owner)
 
@@ -103,6 +109,13 @@ Next: step 4.
   Names and option labels must be unique per list, ignoring case. A Draft may have no persons.
 - Duplicate appends " (copy)" to the title and opens the copy in the editor.
 - Persons are added one at a time (Enter keeps the focus for the next name); no bulk paste.
+- A session can be opened without persons (they can be added while Open). Open persons can be
+  renamed (counted as a text fix). Removing a saved person of an Open session asks first and is
+  deleted on Save, not at once. State buttons are disabled while the form has unsaved changes.
+  Every transition asks for confirmation; Revealing and going back use a red confirm button.
+- A state change sends the state the admin saw (`from`); a stale page gets 409. Step 9 decides
+  whether Ended discards unlocked drafts at once (requirements) or only ignores them, which
+  decides what Reopen brings back; the Reopen dialog says only that locked data stays locked.
 - Migration `0002_sessions.sql` was added instead of editing 0001, so dev databases migrate.
 
 ## Not done, not fixed
