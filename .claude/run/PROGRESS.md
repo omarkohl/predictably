@@ -1,6 +1,6 @@
 # Progress (older entries: jj history)
 
-Next: step 1c.
+Next: step 2.
 
 ## Facts for later steps
 
@@ -19,8 +19,19 @@ Next: step 1c.
   `internal/httpapi/env_test.go` for building the handler.
 - Migrations: `internal/store/migrations/NNNN_name.sql`, numbered without gaps, versions in
   `PRAGMA user_version`. `0001_init.sql` is empty; step 3 may replace it (no release yet).
-- `make precommit` = format lint typecheck generate-check test test-e2e. 1c adds the coverage
-  threshold (80 %) for Go and `web/src/domain`.
+- `make precommit` = format lint typecheck generate-check test test-e2e. `make test` fails below
+  80 % lines: Go over `./internal/...` without `fake`/`storetest` (84.5 % now), and
+  `web/src/domain/**` (Vitest v8). Raise `GO_COVERAGE_MIN` / `thresholds.lines`, never lower.
+- CI-only targets (need the network): `vulncheck` (govulncheck in tools/go.mod), `audit`,
+  `linkcheck` (lychee, `lychee.toml`). Not runnable here: vuln.go.dev is blocked, and running a
+  downloaded lychee binary was refused; both run in CI only.
+- Docker: `make docker` → `predictably:dev`; `make test-e2e-docker [E2E_IMAGE=…]` sets
+  `E2E_SERVER_COMMAND` (Playwright `webServer.command`). Here the daemon must be started
+  (`dockerd &`), Docker Hub is rate-limited (use `registry-mirrors: mirror.gcr.io` in
+  /etc/docker/daemon.json), and a plain `make docker` fails because build containers do not trust
+  the proxy CA: build a copy of the Dockerfile with the CA added and `--network host`.
+- Release: tag `vX.Y.Z` → `make release-notes VERSION=X.Y.Z` (fails without a changelog
+  section) → multi-arch image pushed by digest → E2E on that digest → tags → GitHub release.
 - Frontend: `web/`, Vite builds into `internal/webui/dist/app` (gitignored; `dist/.gitkeep` keeps
   the embed compiling). Unbuilt binary answers 503 "Run make build". `web/go.mod` is a stub that
   keeps `web/node_modules` (flatted ships .go files) out of `go ./...`; the Dockerfile must copy it.
@@ -52,6 +63,14 @@ Next: step 1c.
   An empty `ADMIN_PASSWORD` counts as missing; no minimum length.
 - Web versions: TypeScript 6.0 (typescript-eslint does not support 7 yet), ESLint 9
   (jsx-a11y does not support 10), Vite 8, Vitest 5, Tailwind 4, React 19.
+- Image: distroless `static-debian13:nonroot`, Node 24 for the web build (also in CI). No Docker
+  HEALTHCHECK (no shell or curl in distroless). Image tags: `X.Y.Z`, `X.Y`, `latest`.
+- `vulncheck`, `audit`, `linkcheck` are not in `precommit` (network, results change daily).
+- CI link check uses lychee-action (pinned, installs lychee) instead of `make linkcheck`: lychee is
+  no Go/npm tool; both read `lychee.toml` and pass only `--no-progress .`.
+- The release tests the amd64 image only; arm64 is the same pure-Go cross-compile (no QEMU run).
+- Dependabot ignores majors of typescript, eslint, @eslint/js, @types/node and the node image.
+- actionlint was not added: in the shared tools module it does not compile (yaml version clash).
 - Start page for now: title, tagline and "open the link or scan the QR code". The code entry
   field comes with step 5.
 

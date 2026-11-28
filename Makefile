@@ -1,9 +1,15 @@
 GOLANGCI_LINT := go tool -modfile=tools/go.mod golangci-lint
 TYGO := go tool -modfile=tools/go.mod tygo
+GOVULNCHECK := go tool -modfile=tools/go.mod govulncheck
 GENERATED_TS := web/src/api/types.gen.ts
+GO_COVERAGE_MIN := 80
+GO_COVERPROFILE := bin/coverage.out
+DOCKER_IMAGE := predictably:dev
+E2E_PORT ?= 18080
 
 .PHONY: install dev build build-web build-go format format-check lint typecheck generate \
-	generate-check test test-e2e e2e-browser precommit
+	generate-check test test-e2e test-e2e-docker e2e-browser docker vulncheck audit linkcheck \
+	release-notes precommit
 
 install: web/node_modules
 	go mod download
@@ -59,16 +65,51 @@ generate-check:
 		echo "$(GENERATED_TS) was stale and is now regenerated: commit it."; exit 1; \
 	fi
 
+# Test helpers are not product code; cmd/ is the composition root, which E2E covers.
 test: web/node_modules
-	go test -race ./...
-	cd web && npx vitest run
+	@mkdir -p bin
+	go test -race -coverpkg=./internal/... -coverprofile=$(GO_COVERPROFILE) ./...
+	@grep -v -E '/internal/(fake|store/storetest)/' $(GO_COVERPROFILE) > $(GO_COVERPROFILE).app
+	@go tool cover -func=$(GO_COVERPROFILE).app | awk -v min=$(GO_COVERAGE_MIN) '/^total:/ { \
+		pct = $$3 + 0; printf "Go coverage: %.1f%% (minimum %d%%)\n", pct, min; \
+		if (pct < min) { print "Add tests for the new code; see go tool cover -html=$(GO_COVERPROFILE).app"; exit 1 } }'
+	cd web && npx vitest run --coverage
 
 # A fresh database per run; set E2E_PORT to run checkouts in parallel.
 test-e2e: build e2e-browser
-	cd web && npx playwright test
+	cd web && E2E_PORT=$(E2E_PORT) npx playwright test
+
+# Runs the E2E suite against E2E_IMAGE, or against a fresh local build without it.
+test-e2e-docker: $(if $(E2E_IMAGE),,docker) e2e-browser
+	@docker rm -f predictably-e2e-$(E2E_PORT) >/dev/null 2>&1 || true
+	cd web && E2E_PORT=$(E2E_PORT) \
+		E2E_SERVER_COMMAND="docker run --rm --name predictably-e2e-$(E2E_PORT) -p 127.0.0.1:$(E2E_PORT):8080 -e ADMIN_PASSWORD=e2e $(or $(E2E_IMAGE),$(DOCKER_IMAGE))" \
+		npx playwright test
 
 # Set PLAYWRIGHT_CHROMIUM_EXECUTABLE to use an installed Chromium instead.
 e2e-browser: web/node_modules
-	@if [ -z "$$PLAYWRIGHT_CHROMIUM_EXECUTABLE" ]; then cd web && npx playwright install chromium; fi
+	@if [ -z "$$PLAYWRIGHT_CHROMIUM_EXECUTABLE" ]; then cd web && npx playwright install $(if $(CI),--with-deps) chromium; fi
+
+docker:
+	docker build -t $(DOCKER_IMAGE) .
+
+vulncheck:
+	$(GOVULNCHECK) ./...
+
+audit:
+	cd web && npm audit --audit-level=high
+
+linkcheck:
+	lychee --no-progress .
+
+release-notes:
+	@test -n "$(VERSION)" || { echo "Set VERSION, for example: make release-notes VERSION=0.1.0" >&2; exit 1; }
+	@awk -v head='## [$(VERSION)]' ' \
+		index($$0, head) == 1 { found = 1; next } \
+		found && /^(## \[|\[.*\]: )/ { exit } \
+		found && !body && $$0 == "" { next } \
+		found { body = 1; print } \
+		END { if (!body) { print "CHANGELOG.md has no section \"" head "\" with entries: add it before tagging." > "/dev/stderr"; exit 1 } }' \
+		CHANGELOG.md
 
 precommit: format lint typecheck generate-check test test-e2e

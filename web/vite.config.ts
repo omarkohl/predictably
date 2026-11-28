@@ -19,5 +19,13 @@ export default defineConfig({
     include: ["src/**/*.test.{ts,tsx}"],
     environment: "node",
     passWithNoTests: true,
+    coverage: {
+      provider: "v8",
+      include: ["src/domain/**"],
+      exclude: ["src/**/*.test.{ts,tsx}"],
+      reportsDirectory: "../bin/coverage-web",
+      reporter: ["text-summary"],
+      thresholds: { lines: 80 },
+    },
   },
 });
