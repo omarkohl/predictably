@@ -50,6 +50,8 @@ type Person struct {
 	Answers         map[int64]int64
 	AnswersLockedAt time.Time
 	OrderSeed       []byte
+	// Read only: the store writes it with the predictions, never with the session.
+	PredictionsLockedAt time.Time
 }
 
 type SessionSummary struct {

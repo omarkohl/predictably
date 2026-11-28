@@ -100,11 +100,14 @@ export interface ParticipantSession {
   notAnswered: number /* int */;
   predictions: Prediction[];
   predictionsLocked: boolean;
+  newTargets: number /* int64 */[];
 }
 export interface ParticipantPerson {
   id: number /* int64 */;
   name: string;
   taken: boolean;
+  answered: boolean;
+  predicted: boolean;
 }
 export interface JoinRequest {
   personId: number /* int64 */;

@@ -29,9 +29,7 @@ Rules for every step:
 - [x] 6 Answer step: draft answers on the server, Markdown descriptions, lock with confirmation.
 - [x] 7a Prediction domain and API: slider math in `web/src/domain/sliders.ts`, stored order seed, drafts and lock on the server.
 - [x] 7b Prediction screen: Layout C, debounced drafts, lock with confirmation and the "not answered" warning.
-- [ ] 8 **After the lock.** Waiting screen (names with two checks, polling). Persons who lock their
-      answer later are appended to the order; a predictor who already locked sees the "N new
-      persons to predict" banner and can predict only those. Stops when the session is Ended.
+- [x] 8 After the lock: waiting screen with checks, "N new persons" banner, add-only lock for late persons.
 - [ ] 9 **Admin overview.** Per person: answered and predicted checks, "predicted 8 of 19" hint,
       polling every 2–3 s. "Show values" per person with the participant warning. End the session at
       any time; unlocked drafts are discarded for scoring.

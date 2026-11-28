@@ -158,6 +158,7 @@ func participantSession(v app.ParticipantView) ParticipantSession {
 	resp.Targets = v.Targets
 	resp.NotAnswered = v.NotAnswered
 	resp.PredictionsLocked = v.MyPredictions.Locked()
+	resp.NewTargets = v.NewTargets
 	resp.Predictions = make([]Prediction, 0, len(v.MyPredictions.Values))
 	for k, p := range v.MyPredictions.Values {
 		resp.Predictions = append(resp.Predictions, Prediction{
