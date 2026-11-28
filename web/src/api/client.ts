@@ -3,8 +3,11 @@ import type {
   ErrorResponse,
   JoinRequest,
   LockAnswersRequest,
+  LockPredictionsRequest,
   LoginRequest,
   ParticipantSession,
+  Prediction,
+  PredictionDraft,
   ReleaseRequest,
   Session,
   SessionInput,
@@ -34,10 +37,16 @@ function unexpected(res: Response): Error {
 
 type Method = "GET" | "POST" | "PUT" | "DELETE";
 
-async function call(method: Method, path: string, body?: unknown): Promise<Response> {
+async function call(
+  method: Method,
+  path: string,
+  body?: unknown,
+  keepalive = false,
+): Promise<Response> {
   return fetch(path, {
     method,
     credentials: "same-origin",
+    keepalive,
     ...(method === "GET"
       ? {}
       : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body ?? {}) }),
@@ -49,8 +58,13 @@ async function refusal(res: Response): Promise<RefusedError> {
   return new RefusedError(body.error, res.status);
 }
 
-async function participant(method: Method, path: string, body?: unknown): Promise<Response> {
-  const res = await call(method, path, body);
+async function participant(
+  method: Method,
+  path: string,
+  body?: unknown,
+  keepalive = false,
+): Promise<Response> {
+  const res = await call(method, path, body, keepalive);
   if (res.ok) {
     return res;
   }
@@ -171,5 +185,19 @@ export async function saveAnswer(code: string, answer: Answer): Promise<void> {
 export async function lockAnswers(code: string, answers: Answer[]): Promise<ParticipantSession> {
   const request: LockAnswersRequest = { answers };
   const res = await participant("POST", `${publicPath(code)}/lock-answers`, request);
+  return (await res.json()) as ParticipantSession;
+}
+
+export async function savePrediction(code: string, draft: PredictionDraft): Promise<void> {
+  // keepalive lets the flush on page hide land after the tab closes.
+  await participant("POST", `${publicPath(code)}/prediction`, draft, true);
+}
+
+export async function lockPredictions(
+  code: string,
+  predictions: Prediction[],
+): Promise<ParticipantSession> {
+  const request: LockPredictionsRequest = { predictions };
+  const res = await participant("POST", `${publicPath(code)}/lock-predictions`, request);
   return (await res.json()) as ParticipantSession;
 }

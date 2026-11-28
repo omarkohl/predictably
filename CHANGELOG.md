@@ -22,3 +22,6 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Answering**: participants answer every question on their phone, read
   question descriptions on request, and lock their answers once they are sure;
   choices survive reloads and short connection drops.
+- **Predicting**: after locking their answers, participants guess how each
+  other person answered, one person per screen with sliders and quick buttons,
+  and lock when done or tired; drafts survive reloads.
