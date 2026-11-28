@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
 import {
   changeState,
   createSession,
+  getAdminPersonResults,
+  getAdminResults,
   getOverview,
   getSession,
   NotLoggedInError,
@@ -22,6 +24,7 @@ import {
 import { SessionOverview } from "../components/SessionOverview";
 import { SessionStatePanel } from "../components/SessionStatePanel";
 import { failureMessage, useAdmin, type AdminContext } from "./adminContext";
+import { ResultsTabs } from "./ResultsTabs";
 
 function saveFailure(admin: AdminContext, error: unknown): string | null {
   if (error instanceof RefusedError) {
@@ -159,6 +162,16 @@ export function NewSessionPage() {
   );
 }
 
+function AdminResults({ code }: { code: string }) {
+  const loadResults = useCallback(() => getAdminResults(code), [code]);
+  const loadPerson = useCallback((person: number) => getAdminPersonResults(code, person), [code]);
+  return (
+    <section aria-label="Results" className="flex flex-col gap-3">
+      <ResultsTabs loadResults={loadResults} loadPerson={loadPerson} />
+    </section>
+  );
+}
+
 export function EditSessionPage() {
   const admin = useAdmin();
   const navigate = useNavigate();
@@ -187,6 +200,12 @@ export function EditSessionPage() {
       current = false;
     };
   }, [changedElsewhere, code]);
+  const [params, setParams] = useSearchParams();
+  // The next reveal starts on the first tab, not on a person page left open.
+  const leftoverResults = session !== null && session.state !== "revealed" && params.size > 0;
+  useEffect(() => {
+    if (leftoverResults) setParams({}, { replace: true });
+  }, [leftoverResults, setParams]);
   const claimed = (overview?.persons ?? session?.persons ?? []).filter((p) => p.claimed);
 
   useEffect(() => {
@@ -238,6 +257,7 @@ export function EditSessionPage() {
           }}
         />
       )}
+      {session?.state === "revealed" && <AdminResults code={session.code} />}
       {session !== null && session.state !== "draft" && (
         <SessionOverview
           code={session.code}

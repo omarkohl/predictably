@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import type { Results } from "../api/types.gen";
 import { answerLine, score } from "../domain/results";
 
-export function PeopleTab({ results, meId }: { results: Results; meId: number }) {
+export function PeopleTab({ results, meId }: { results: Results; meId?: number | undefined }) {
   const id = useId();
   return (
     <section className="flex flex-col gap-2">

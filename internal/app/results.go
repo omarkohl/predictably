@@ -34,6 +34,13 @@ type PersonResultsView struct {
 	MeanOnAnswers map[int64]*big.Rat
 }
 
+func (a *App) AdminPersonResults(ctx context.Context, token, code string, personID int64) (PersonResultsView, error) {
+	if err := a.requireAdmin(token); err != nil {
+		return PersonResultsView{}, err
+	}
+	return a.PersonResults(ctx, code, personID)
+}
+
 func (a *App) PersonResults(ctx context.Context, code string, personID int64) (PersonResultsView, error) {
 	s, all, err := a.revealed(ctx, code)
 	if err != nil {

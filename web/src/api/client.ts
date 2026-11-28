@@ -177,6 +177,19 @@ export async function getPersonValues(code: string, personId: number): Promise<P
   return (await res.json()) as PersonValues;
 }
 
+export async function getAdminResults(code: string): Promise<Results> {
+  const res = await admin("GET", `${sessionPath(code)}/results`);
+  return (await res.json()) as Results;
+}
+
+export async function getAdminPersonResults(
+  code: string,
+  personId: number,
+): Promise<PersonResults> {
+  const res = await admin("GET", `${sessionPath(code)}/results/persons/${String(personId)}`);
+  return (await res.json()) as PersonResults;
+}
+
 function publicPath(code: string): string {
   return `/api/sessions/${encodeURIComponent(code)}`;
 }
