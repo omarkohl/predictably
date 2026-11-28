@@ -35,10 +35,7 @@ Rules for every step:
 - [x] 11a Group tab: answer counts, ranking with the reference line, most/least predictable.
 - [x] 11b People tab and person page (answers, group mean on each answer, all predictions), "All my predictions".
 - [x] 11c Admin results: Group and People tabs and person pages on the admin session page once Revealed.
-- [ ] 12 **Beamer view.** `/<code>/screen`, no login. Before the reveal: title, large QR code
-      (generated locally, no external service), short code, names with checks (polling). After the
-      reveal: answer distribution, ranking with reference line, most predictable person; arrow keys
-      and click to change pages. No admin controls.
+- [x] 12 Beamer view `/<code>/screen`: QR code, code, who is done (polling); results pages after the reveal.
 - [ ] 13 **Release readiness.** Full E2E flow test (admin creates and opens a session, two
       participants in two browser contexts answer and predict, admin ends and reveals, results and
       beamer correct). Run E2E against the Docker image. README: configuration and a short admin
