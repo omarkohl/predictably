@@ -31,14 +31,11 @@ Rules for every step:
 - [x] 7b Prediction screen: Layout C, debounced drafts, lock with confirmation and the "not answered" warning.
 - [x] 8 After the lock: waiting screen with checks, "N new persons" banner, add-only lock for late persons.
 - [x] 9 Admin overview: live checks and "predicted N of M", "Show values" with the warning, end at any time.
-- [ ] 10 **Scoring and the Me tab.** Domain: multi-class Brier, missing prediction about an
-      available target = uniform, targets without a locked answer excluded, predictors without
-      locked predictions unranked, mean per person, ranking, uniform reference, "most predictable".
-      Table-driven unit tests. Results API only after Revealed (integration test that nothing leaks
-      before). Results page with the tab bar and the **Me** tab.
+- [x] 10 Scoring (big.Rat Brier, ranking, reference, predictability), results API after Revealed only, results page with tabs and the Me tab.
 - [ ] 11 **Group and People tabs.** Group: answer distribution, ranking, most/least predictable.
       People: list sorted by rank, person page with answers, the group's mean probability on each
-      real answer, and all their predictions per question. Admin sees the same results.
+      real answer, and all their predictions per question. Me tab button "All my predictions" opens
+      the own person page. Admin sees the same results.
 - [ ] 12 **Beamer view.** `/<code>/screen`, no login. Before the reveal: title, large QR code
       (generated locally, no external service), short code, names with checks (polling). After the
       reveal: answer distribution, ranking with reference line, most predictable person; arrow keys
