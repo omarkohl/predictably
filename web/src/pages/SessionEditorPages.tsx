@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import {
   changeState,
   createSession,
+  exportUrl,
   getAdminPersonResults,
   getAdminResults,
   getOverview,
@@ -299,6 +300,22 @@ export function EditSessionPage() {
             >
               Beamer view<span aria-hidden="true"> ↗</span>
             </a>
+            <div className="-mt-4 flex flex-wrap gap-x-5">
+              <a
+                href={exportUrl(session.code, "json")}
+                download
+                className="flex h-11 items-center font-semibold text-indigo-700"
+              >
+                Download JSON
+              </a>
+              <a
+                href={exportUrl(session.code, "csv")}
+                download
+                className="flex h-11 items-center font-semibold text-indigo-700"
+              >
+                Download CSV
+              </a>
+            </div>
             <SessionStatePanel
               session={session}
               blocked={dirty}

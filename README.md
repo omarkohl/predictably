@@ -125,6 +125,8 @@ A short guide for the host. Everything works on a phone.
    beamer shows the answers, the most predictable person and the ranking,
    page by page (arrow keys, a presenter remote, or the buttons). **Hide
    results** takes them back.
+7. **Keep it.** **Download JSON** or **Download CSV** saves the locked answers
+   and predictions (and the scores after the reveal) for your own analysis.
 
 Scores are [Brier scores](https://en.wikipedia.org/wiki/Brier_score): lower is
 better, 0 is perfect. The "no idea" line is the score of someone who gave
