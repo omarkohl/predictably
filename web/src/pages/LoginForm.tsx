@@ -13,11 +13,16 @@ export function LoginForm({ onLoggedIn }: { onLoggedIn: () => void }) {
     setBusy(true);
     setError(null);
     try {
-      if ((await logIn(password)) === "ok") {
+      const result = await logIn(password);
+      if (result === "ok") {
         onLoggedIn();
         return;
       }
-      setError("Wrong password. Try again.");
+      setError(
+        result === "too-many"
+          ? "Too many tries. Wait a minute and try again."
+          : "Wrong password. Try again.",
+      );
     } catch {
       setError("Could not reach the server. Check the connection and try again.");
     }

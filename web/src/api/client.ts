@@ -93,7 +93,7 @@ async function admin(method: Method, path: string, body?: unknown): Promise<Resp
   throw unexpected(res);
 }
 
-export async function logIn(password: string): Promise<"ok" | "wrong-password"> {
+export async function logIn(password: string): Promise<"ok" | "wrong-password" | "too-many"> {
   const request: LoginRequest = { password };
   const res = await call("POST", "/api/login", request);
   if (res.ok) {
@@ -101,6 +101,9 @@ export async function logIn(password: string): Promise<"ok" | "wrong-password"> 
   }
   if (res.status === 401) {
     return "wrong-password";
+  }
+  if (res.status === 429) {
+    return "too-many";
   }
   throw unexpected(res);
 }

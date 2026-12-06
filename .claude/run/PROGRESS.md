@@ -1,6 +1,6 @@
 # Progress (older entries: jj history)
 
-Next: step 21 (admin login limit). Step 16 waits for the v0.1.0 tag.
+Next: step 22 (keep drafts when ending). Step 16 waits for the v0.1.0 tag.
 
 ## Facts for later steps
 
@@ -75,7 +75,10 @@ Next: step 21 (admin login limit). Step 16 waits for the v0.1.0 tag.
   5 wrong codes per name per 10 min; admin sees codes; Release clears device and code.
 - Results name picker after the reveal needs no code (all data is public then).
 - Login limit is global (not per IP: behind a proxy every request has the proxy's IP), so an
-  attacker can block admin logins for a minute; existing admin cookies keep working.
+  attacker can block new admin logins for as long as the attack goes on (5 guesses a minute keep
+  the sliding window full); existing admin cookies keep working. Implemented in step 21
+  (`app.tries`, shared with the code limit; a right password is not counted). Confirm this
+  trade-off.
 - Export: JSON and CSV, any state, locked data only.
 
 ### Known limits (accepted, change if they matter)

@@ -23,14 +23,22 @@ type AdminSession struct {
 	Expires time.Time
 }
 
+// The limit is global: behind a proxy every request has the same address.
+const everyone = 0
+
 // LogIn compares hashes, so the comparison takes the same time whatever the
 // length of the password.
 func (a *App) LogIn(password string) (AdminSession, error) {
+	now := a.clock.Now()
+	if !a.loginTries.take(everyone, now) {
+		return AdminSession{}, ErrTooManyLogins
+	}
 	given := sha256.Sum256([]byte(password))
 	if subtle.ConstantTimeCompare(given[:], a.adminPassword[:]) != 1 {
 		return AdminSession{}, ErrWrongPassword
 	}
-	expires := a.clock.Now().Add(AdminSessionLifetime).Truncate(time.Second)
+	a.loginTries.forgive(everyone, now)
+	expires := now.Add(AdminSessionLifetime).Truncate(time.Second)
 	payload := strconv.FormatInt(expires.Unix(), 10)
 	return AdminSession{Token: payload + "." + a.sign(payload), Expires: expires}, nil
 }

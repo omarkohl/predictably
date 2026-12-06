@@ -114,8 +114,8 @@ func (s *server) writeError(w http.ResponseWriter, err error) {
 		s.writeJSON(w, http.StatusUnauthorized, ErrorResponse{Error: domain.ErrCodeNeeded.Error()})
 	case errors.Is(err, domain.ErrWrongCode):
 		s.writeJSON(w, http.StatusForbidden, ErrorResponse{Error: domain.ErrWrongCode.Error()})
-	case errors.Is(err, app.ErrTooManyTries):
-		s.writeJSON(w, http.StatusTooManyRequests, ErrorResponse{Error: app.ErrTooManyTries.Error()})
+	case errors.Is(err, app.ErrTooManyTries), errors.Is(err, app.ErrTooManyLogins):
+		s.writeJSON(w, http.StatusTooManyRequests, ErrorResponse{Error: err.Error()})
 	case errors.Is(err, domain.ErrNotJoined):
 		s.writeJSON(w, http.StatusForbidden, ErrorResponse{Error: domain.ErrNotJoined.Error()})
 	case errors.Is(err, domain.ErrNotOpen), errors.Is(err, domain.ErrNameTaken), errors.Is(err, domain.ErrAlreadyJoined),
