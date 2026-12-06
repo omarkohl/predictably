@@ -121,6 +121,17 @@ export function firstAtDefault(
   return found === undefined ? { question: 0, target: 0 } : screenOf(found);
 }
 
+export function firstAtDefaultIn(
+  board: Board,
+  question: BoardQuestion,
+  targets: readonly number[],
+): number {
+  return Math.max(
+    0,
+    targets.findIndex((t) => isDefault(distributionOf(board, question, t))),
+  );
+}
+
 export function lockPayload(
   board: Board,
   questions: readonly BoardQuestion[],

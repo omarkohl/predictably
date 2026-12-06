@@ -6,6 +6,7 @@ import {
   distributionOf,
   draftValues,
   firstAtDefault,
+  firstAtDefaultIn,
   incomplete,
   loadBoard,
   lockPayload,
@@ -82,6 +83,18 @@ describe("prediction board", () => {
     expect(lockPayload(board, questions, targets)).toEqual([
       { targetId: 7, questionId: 1, optionId: 11, probability: "60" },
     ]);
+  });
+
+  it("opens a question at its first person still at default", () => {
+    let board = loadBoard(questions, []);
+    expect(firstAtDefaultIn(board, tea, targets)).toBe(0);
+
+    board = withDistribution(board, tea, 7, setValue(distributionOf(board, tea, 7), 0, 60));
+    expect(firstAtDefaultIn(board, tea, targets)).toBe(1);
+    expect(firstAtDefaultIn(board, box, targets)).toBe(0);
+
+    board = withDistribution(board, tea, 8, setValue(distributionOf(board, tea, 8), 0, 60));
+    expect(firstAtDefaultIn(board, tea, targets)).toBe(0);
   });
 
   it("resumes at the first screen still at default, question by question", () => {

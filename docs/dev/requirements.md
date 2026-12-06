@@ -94,6 +94,7 @@ is used for many groups, sessions, and questions.
    see [Prototypes](#prototypes)).
    - Header: question tabs, question title, one progress segment per person
      (current, changed, default). Tap a segment to jump to that person.
+     A question tab opens that question at its first person still at default.
    - Body: large name, "How did X answer?", one large slider per option with
      the value as large text. Quick buttons: "Likely <option>" (80% on it, the
      rest split evenly) per option, and "No idea" (uniform, marked as
