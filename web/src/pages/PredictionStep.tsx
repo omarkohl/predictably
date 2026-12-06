@@ -175,8 +175,15 @@ export function PredictionStep({
 
   const firstIncomplete = notComplete[0];
 
+  const drafts = {
+    status,
+    flush: () => {
+      sync.flush();
+    },
+  };
+
   return (
-    <ParticipantFrame title={session.title} session={session}>
+    <ParticipantFrame title={session.title} session={session} drafts={drafts}>
       <header className="flex flex-col gap-3">
         {onLeave !== undefined && (
           <button

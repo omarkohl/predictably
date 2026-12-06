@@ -41,10 +41,10 @@ is used for many groups, sessions, and questions.
    participant. This shows the data of X before the reveal."
 7. Add persons at any time while Open. Delete a person with a confirmation
    dialog; cascade delete all related data. The overview shows the personal
-   code of each claimed name after a "Show code" tap (the page may be on a
-   projector). Release a claimed name (for example, the person
-   forgot the code): this clears the device and the code, so the next claim is
-   free and gets a new code.
+   code of each claimed name (including a name that left its phone) after a
+   "Show code" tap (the page may be on a projector). Release a claimed name
+   (for example, the person forgot the code): this clears the device and the
+   code, so the next claim is free and gets a new code.
 8. End the session at any time, also if some persons are not done.
 9. Reveal to all with one button.
 10. The admin participates as a normal person: they open the participant link
@@ -67,7 +67,10 @@ is used for many groups, sessions, and questions.
    correct code moves the name to the new device and the old one loses it.
    After 5 wrong codes for a name within 10 minutes, that name refuses codes
    until 10 minutes after the first of them. Names claimed before codes
-   existed get a code at their next page load.
+   existed get a code at their next page load. While the session is Open, a
+   "Leave this phone" action (confirmation: "Remember 1234 to come back")
+   frees the phone from the name and shows the name list again; the name keeps
+   its code and its locked data.
 4. **Step 1, answer:** answer all questions. Edit freely, then lock ("this is
    final").
 5. **Step 2, predict:** per question, one person per screen (prototype C,
@@ -186,6 +189,8 @@ admin. Three tabs (prototype B, see [Prototypes](#prototypes)):
 - Person changes phone or clears cookies: they select their name and enter
   their code. If they forgot it, the admin reads it from the overview or
   releases the name.
+- Several people share one phone: each one leaves the phone after their turn,
+  and the next one selects their own name. Leave is possible only while Open.
 - Person never answers: others can predict them, but no one is scored on them.
 - Person answers but never locks predictions: not ranked; others are still
   scored on predictions about them.

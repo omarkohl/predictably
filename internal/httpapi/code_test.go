@@ -167,3 +167,44 @@ func TestParallelWrongCodesStillStopAfterFive(t *testing.T) {
 		t.Errorf("%d wrong codes reached the check, want at most 5", refused)
 	}
 }
+
+func TestLeaveFreesThePhoneForTheNextPerson(t *testing.T) {
+	g := newGroup(t, "Ana", "Ben")
+	g.lockAnswersOf(t, 0)
+	ana, ben := g.view(t, 0).MyCode, g.view(t, 1).MyCode
+	leave := func(cookies ...*http.Cookie) int {
+		return sendJSON(t, g.env.handler, http.MethodPost, "/api/sessions/"+g.session.Code+"/leave", struct{}{}, cookies...).Code
+	}
+
+	if status := leave(); status != http.StatusForbidden {
+		t.Errorf("leave without a name: %d, want 403", status)
+	}
+	if status := leave(g.phones[0]); status != http.StatusOK {
+		t.Fatalf("leave: %d, want 200", status)
+	}
+
+	if got := g.view(t, 0); got.MeID != 0 || got.MyCode != "" || !got.Persons[0].Taken {
+		t.Errorf("phone after leave = %+v, want no name, no code and Ana still taken", got)
+	}
+	if _, status := joinWithCode(t, g.env.handler, g.session.Code, g.id(0), ""); status != http.StatusUnauthorized {
+		t.Errorf("Ana without her code after leave: %d, want 401", status)
+	}
+	if !g.overview(t).Persons[0].Claimed || !getSession(t, g.env.handler, g.admin, g.session.Code).Persons[0].Claimed {
+		t.Error("the admin sees Ana as not chosen, so cannot release her name and code")
+	}
+	if _, status := joinWithCode(t, g.env.handler, g.session.Code, g.id(1), ben, g.phones[0]); status != http.StatusOK {
+		t.Errorf("Ben on the shared phone: %d, want 200", status)
+	}
+	phone, status := joinWithCode(t, g.env.handler, g.session.Code, g.id(0), ana)
+	if status != http.StatusOK {
+		t.Fatalf("Ana back with her code: %d, want 200", status)
+	}
+	if got := viewSession(t, g.env.handler, g.session.Code, phone); !got.AnswersLocked {
+		t.Error("Ana's answers are no longer locked")
+	}
+
+	changeState(t, g.env.handler, g.admin, g.session.Code, "ended")
+	if status := leave(phone); status != http.StatusConflict {
+		t.Errorf("leave after the end: %d, want 409", status)
+	}
+}

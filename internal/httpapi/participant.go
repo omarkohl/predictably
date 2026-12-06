@@ -45,6 +45,15 @@ func (s *server) join(w http.ResponseWriter, r *http.Request) {
 	s.writeJSON(w, http.StatusOK, participantSession(view))
 }
 
+func (s *server) leave(w http.ResponseWriter, r *http.Request) {
+	view, err := s.app.Leave(r.Context(), r.PathValue("code"), deviceToken(r))
+	if err != nil {
+		s.writeError(w, err)
+		return
+	}
+	s.writeJSON(w, http.StatusOK, participantSession(view))
+}
+
 func (s *server) saveAnswer(w http.ResponseWriter, r *http.Request) {
 	var in Answer
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&in); err != nil {

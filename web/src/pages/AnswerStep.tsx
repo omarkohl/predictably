@@ -97,8 +97,15 @@ export function AnswerStep({
     }
   }
 
+  const drafts = {
+    status,
+    flush: () => {
+      sync.flush();
+    },
+  };
+
   return (
-    <ParticipantFrame title={session.title} session={session}>
+    <ParticipantFrame title={session.title} session={session} drafts={drafts}>
       <p className="break-words text-slate-600">{session.title}</p>
       <h1 className="text-3xl font-bold tracking-tight">Your answers</h1>
       <p className="text-slate-700">

@@ -225,6 +225,11 @@ export async function joinSession(
   return (await res.json()) as ParticipantSession;
 }
 
+export async function leaveSession(code: string): Promise<ParticipantSession> {
+  const res = await participant("POST", `${publicPath(code)}/leave`, {});
+  return (await res.json()) as ParticipantSession;
+}
+
 export async function saveAnswer(code: string, answer: Answer): Promise<void> {
   await participant("POST", `${publicPath(code)}/answer`, answer);
 }

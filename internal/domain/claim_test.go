@@ -148,3 +148,19 @@ func TestEditKeepsTheClaims(t *testing.T) {
 		t.Errorf("PersonOf(phone-1) = %+v, %v; want Anna", p, ok)
 	}
 }
+
+func TestLeaveIsRefused(t *testing.T) {
+	claimed, err := domain.Claim(openWithPersons(), 31, "phone-1", "", "1234")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ended := claimed
+	ended.State = domain.StateEnded
+
+	if _, err := domain.Leave(claimed, "phone-2"); !errors.Is(err, domain.ErrNotJoined) {
+		t.Errorf("device without a name: got %v, want ErrNotJoined", err)
+	}
+	if _, err := domain.Leave(ended, "phone-1"); !errors.Is(err, domain.ErrNotOpen) {
+		t.Errorf("ended: got %v, want ErrNotOpen", err)
+	}
+}
