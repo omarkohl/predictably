@@ -10,7 +10,15 @@ import (
 )
 
 func (s *server) results(w http.ResponseWriter, r *http.Request) {
-	v, err := s.app.Results(r.Context(), r.PathValue("code"), deviceToken(r))
+	var as int64
+	if q := r.URL.Query().Get("as"); q != "" {
+		var err error
+		if as, err = strconv.ParseInt(q, 10, 64); err != nil {
+			s.writeJSON(w, http.StatusBadRequest, ErrorResponse{Error: "as must be a person id"})
+			return
+		}
+	}
+	v, err := s.app.Results(r.Context(), r.PathValue("code"), deviceToken(r), as)
 	if err != nil {
 		s.writeError(w, err)
 		return

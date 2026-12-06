@@ -14,7 +14,8 @@ const extremeCalls = 3
 
 var ErrNotRevealed = errors.New("the results are shown after the reveal")
 
-// ResultsView has MeID 0 for the admin and for a phone without a name.
+// ResultsView has MeID 0 for the admin and for a phone without a name that
+// picked nobody.
 type ResultsView struct {
 	Session domain.Session
 	Results domain.Results
@@ -74,18 +75,20 @@ func (a *App) revealed(ctx context.Context, code string) (domain.Session, map[in
 	return s, all, nil
 }
 
-func (a *App) Results(ctx context.Context, code, deviceToken string) (ResultsView, error) {
-	return a.results(ctx, code, deviceID(deviceToken))
+// Results shows the Me data of the phone's own name, else of as: everything
+// is public after the reveal, so a visitor may pick anyone.
+func (a *App) Results(ctx context.Context, code, deviceToken string, as int64) (ResultsView, error) {
+	return a.results(ctx, code, deviceID(deviceToken), as)
 }
 
 func (a *App) AdminResults(ctx context.Context, token, code string) (ResultsView, error) {
 	if err := a.requireAdmin(token); err != nil {
 		return ResultsView{}, err
 	}
-	return a.results(ctx, code, "")
+	return a.results(ctx, code, "", 0)
 }
 
-func (a *App) results(ctx context.Context, code, device string) (ResultsView, error) {
+func (a *App) results(ctx context.Context, code, device string, as int64) (ResultsView, error) {
 	s, all, err := a.revealed(ctx, code)
 	if err != nil {
 		return ResultsView{}, err
@@ -95,9 +98,16 @@ func (a *App) results(ctx context.Context, code, device string) (ResultsView, er
 	}
 	if me, ok := s.PersonOf(device); ok {
 		v.MeID = me.ID
+	} else if as != 0 {
+		if !slices.ContainsFunc(s.Persons, func(p domain.Person) bool { return p.ID == as }) {
+			return ResultsView{}, domain.ErrUnknownPerson
+		}
+		v.MeID = as
+	}
+	if v.MeID != 0 {
 		var mine []domain.Call
 		for _, c := range v.Results.Calls {
-			if c.Predictor == me.ID {
+			if c.Predictor == v.MeID {
 				mine = append(mine, c)
 			}
 		}

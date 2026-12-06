@@ -18,10 +18,8 @@ Rules for every step:
 ## Steps
 
 - [x] 14 `make dev` seed data. 15 ADR 0004 scoring rules. 17 Predict everyone (targets = all
-  others; persons get an added-at time). 18 Personal 4-digit codes. 19 Leave this phone (Open only).
-- [ ] 20 **Results for anyone**: after the reveal, a visitor without a name gets "Who are you?" on
-  the Me tab and picks a name (no code, no claim: all data is public after the reveal). Choice is
-  kept on the device (local storage) and can be changed.
+  others; persons get an added-at time). 18 Personal 4-digit codes. 19 Leave this phone (Open
+  only). 20 Results for anyone (Me tab name picker).
 - [ ] 21 **Admin login limit**: at most 5 failed logins per minute (global, in memory, injected
   `Clock`); then 429 with a "try again in a minute" message. Valid cookies are unaffected.
 - [ ] 22 **Keep drafts when ending**: Ended keeps unlocked drafts (still never scored or shown in

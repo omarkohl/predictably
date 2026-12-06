@@ -5,7 +5,9 @@ import (
 	"math"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -275,5 +277,31 @@ func TestTheResultsOfAnUnknownPersonAreNotFound(t *testing.T) {
 	g := revealedGroup(t)
 	if rec := g.personResults(t, 999999); rec.Code != http.StatusNotFound {
 		t.Errorf("unknown person: %d, want 404", rec.Code)
+	}
+}
+
+func TestAVisitorWithoutANamePicksWhoseResultsTheMeTabShows(t *testing.T) {
+	g := scoredGroup(t)
+	changeState(t, g.env.handler, g.admin, g.session.Code, "ended")
+	path := "/api/sessions/" + g.session.Code + "/results?as="
+	asAna := path + strconv.FormatInt(g.id(0), 10)
+	if rec := send(t, g.env.handler, http.MethodGet, asAna, ""); rec.Code != http.StatusConflict {
+		t.Errorf("before the reveal: %d, want 409", rec.Code)
+	}
+	changeState(t, g.env.handler, g.admin, g.session.Code, "revealed")
+
+	own := decode[httpapi.Results](t, send(t, g.env.handler, http.MethodGet, path, "", g.phones[0])).Me
+	visitor := decode[httpapi.Results](t, send(t, g.env.handler, http.MethodGet, asAna, ""))
+	if visitor.Me.Name != "Ana" || !reflect.DeepEqual(visitor.Me, own) {
+		t.Errorf("visitor as Ana = %+v, want what Ana's phone shows: %+v", visitor.Me, own)
+	}
+	if cem := decode[httpapi.Results](t, send(t, g.env.handler, http.MethodGet, asAna, "", g.phones[2])); cem.Me.Name != "Cem" {
+		t.Errorf("Cem's phone asking as Ana sees %q, want its own name", cem.Me.Name)
+	}
+	if rec := send(t, g.env.handler, http.MethodGet, path+"999", ""); rec.Code != http.StatusNotFound {
+		t.Errorf("unknown person: %d, want 404", rec.Code)
+	}
+	if rec := send(t, g.env.handler, http.MethodGet, path+"abc", ""); rec.Code != http.StatusBadRequest {
+		t.Errorf("as=abc: %d, want 400", rec.Code)
 	}
 }
