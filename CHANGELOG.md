@@ -25,6 +25,8 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   shows only people the host adds later.
 - **Desktop layout**: on a laptop the admin pages and the results use the full
   width, with the session editor beside the state and overview.
+- **Shorter session page after the end**: the read-only questions and persons
+  are folded away behind "Show questions and persons".
 
 ## [0.1.0] - 2026-11-28
 
