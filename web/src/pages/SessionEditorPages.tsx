@@ -292,14 +292,17 @@ export function EditSessionPage() {
       {session !== null && (
         <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_28rem] lg:items-start lg:gap-10">
           <div className="flex min-w-0 flex-col gap-4">
-            <a
-              href={`/${session.code}/screen`}
-              target="_blank"
-              rel="noreferrer"
-              className="flex h-11 items-center gap-1 self-start font-semibold text-indigo-700"
-            >
-              Beamer view<span aria-hidden="true"> ↗</span>
-            </a>
+            <div className="flex flex-wrap items-center gap-x-5">
+              <a
+                href={`/${session.code}/screen`}
+                target="_blank"
+                rel="noreferrer"
+                className="flex h-11 items-center gap-1 font-semibold text-indigo-700"
+              >
+                Beamer view<span aria-hidden="true"> ↗</span>
+              </a>
+              <CopyLink link={`${window.location.origin}/${session.code}`} />
+            </div>
             <div className="-mt-4 flex flex-wrap gap-x-5">
               <a
                 href={exportUrl(session.code, "json")}
@@ -354,5 +357,35 @@ export function EditSessionPage() {
         </div>
       )}
     </EditorFrame>
+  );
+}
+
+function CopyLink({ link }: { link: string }) {
+  const [result, setResult] = useState<string | null>(null);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(link);
+      setResult("Link copied");
+    } catch {
+      setResult(`Could not copy. The link is ${link}`);
+    }
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          void copy();
+        }}
+        className="flex h-11 items-center font-semibold text-indigo-700"
+      >
+        Copy link
+      </button>
+      <p role="status" className="text-sm break-all text-slate-600">
+        {result}
+      </p>
+    </>
   );
 }
