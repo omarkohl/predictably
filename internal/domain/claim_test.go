@@ -21,8 +21,8 @@ func TestClaimGivesTheNameToTheDevice(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if p, ok := got.PersonOf("phone-1"); !ok || p.ID != 32 || p.Code != "1234" {
-		t.Errorf("PersonOf(phone-1) = %+v, %v; want Ben with the new code", p, ok)
+	if p, ok := got.PersonOf("phone-1"); !ok || p.ID != 32 || p.PIN != "1234" {
+		t.Errorf("PersonOf(phone-1) = %+v, %v; want Ben with the new PIN", p, ok)
 	}
 	if _, ok := got.PersonOf("phone-2"); ok {
 		t.Error("another device has a name")
@@ -32,7 +32,7 @@ func TestClaimGivesTheNameToTheDevice(t *testing.T) {
 	}
 }
 
-func TestTheRightCodeMovesTheNameToTheNewDevice(t *testing.T) {
+func TestTheRightPINMovesTheNameToTheNewDevice(t *testing.T) {
 	claimed, err := domain.Claim(openWithPersons(), 31, "phone-1", "", "1234")
 	if err != nil {
 		t.Fatal(err)
@@ -43,18 +43,18 @@ func TestTheRightCodeMovesTheNameToTheNewDevice(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if p, ok := got.PersonOf("phone-2"); !ok || p.ID != 31 || p.Code != "1234" {
-		t.Errorf("PersonOf(phone-2) = %+v, %v; want Ana with her code kept", p, ok)
+	if p, ok := got.PersonOf("phone-2"); !ok || p.ID != 31 || p.PIN != "1234" {
+		t.Errorf("PersonOf(phone-2) = %+v, %v; want Ana with her PIN kept", p, ok)
 	}
 	if _, ok := got.PersonOf("phone-1"); ok {
 		t.Error("the old device still has the name")
 	}
 }
 
-func TestPersonalCodeIsFourDigits(t *testing.T) {
+func TestNewPINIsFourDigits(t *testing.T) {
 	for _, b := range [][8]byte{{}, {0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff}, {9, 0, 0, 0, 0, 0, 0, 0}} {
-		if got := domain.PersonalCode(b); len(got) != 4 || strings.Trim(got, "0123456789") != "" {
-			t.Errorf("PersonalCode(%v) = %q, want 4 digits", b, got)
+		if got := domain.NewPIN(b); len(got) != 4 || strings.Trim(got, "0123456789") != "" {
+			t.Errorf("NewPIN(%v) = %q, want 4 digits", b, got)
 		}
 	}
 }
@@ -79,19 +79,19 @@ func TestClaimIsRefused(t *testing.T) {
 	draft.State = domain.StateDraft
 	ended := openWithPersons()
 	ended.State = domain.StateEnded
-	noCode := openWithPersons()
-	noCode.Persons[0].Device = "phone-1"
+	noPIN := openWithPersons()
+	noPIN.Persons[0].Device = "phone-1"
 	tests := []struct {
 		name    string
 		session domain.Session
 		person  int64
 		device  string
-		code    string
+		pin     string
 		want    error
 	}{
-		{"name with a code, none given", claimed, 31, "phone-2", "", domain.ErrCodeNeeded},
-		{"name with a code, wrong one", claimed, 31, "phone-2", "1235", domain.ErrWrongCode},
-		{"name taken before codes existed", noCode, 31, "phone-2", "", domain.ErrNameTaken},
+		{"name with a PIN, none given", claimed, 31, "phone-2", "", domain.ErrPINNeeded},
+		{"name with a PIN, wrong one", claimed, 31, "phone-2", "1235", domain.ErrWrongPIN},
+		{"name taken before PINs existed", noPIN, 31, "phone-2", "", domain.ErrNameTaken},
 		{"second name for one device", claimed, 32, "phone-1", "", domain.ErrAlreadyJoined},
 		{"unknown person", openWithPersons(), 99, "phone-1", "", domain.ErrUnknownPerson},
 		{"draft", draft, 31, "phone-1", "", domain.ErrNotOpen},
@@ -99,7 +99,7 @@ func TestClaimIsRefused(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if _, err := domain.Claim(tt.session, tt.person, tt.device, tt.code, "5678"); !errors.Is(err, tt.want) {
+			if _, err := domain.Claim(tt.session, tt.person, tt.device, tt.pin, "5678"); !errors.Is(err, tt.want) {
 				t.Errorf("got %v, want %v", err, tt.want)
 			}
 		})
@@ -120,8 +120,8 @@ func TestReleaseFreesTheName(t *testing.T) {
 	if _, ok := released.PersonOf("phone-1"); ok {
 		t.Error("the old device still has the name")
 	}
-	if released.Persons[0].Code != "" {
-		t.Errorf("code after release = %q, want none", released.Persons[0].Code)
+	if released.Persons[0].PIN != "" {
+		t.Errorf("PIN after release = %q, want none", released.Persons[0].PIN)
 	}
 	if _, err := domain.Claim(released, 31, "phone-2", "", "1234"); err != nil {
 		t.Errorf("another device cannot claim the released name: %v", err)

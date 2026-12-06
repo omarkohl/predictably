@@ -97,8 +97,8 @@ func TestTheJSONDownloadHasLockedDataAndScoresOnceRevealed(t *testing.T) {
 		t.Errorf("Content-Disposition = %q, want %q", got, want)
 	}
 	for i := range g.phones {
-		if code := g.view(t, i).MyCode; strings.Contains(body, code) {
-			t.Errorf("json contains the personal code %s of person %d", code, i)
+		if pin := g.view(t, i).MyPIN; strings.Contains(body, pin) {
+			t.Errorf("json contains the PIN %s of person %d", pin, i)
 		}
 	}
 	var open exported
