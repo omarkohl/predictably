@@ -354,7 +354,7 @@ export function SessionForm({
               Everyone who takes part, you too if you play along.
               {claimed.size > 0 &&
                 !readOnly &&
-                " “Release” frees a chosen name and its code, for example when someone forgot the code."}
+                " “Release” frees a chosen name and its PIN, for example when someone forgot the PIN."}
             </p>
           </div>
           {draft.persons.length > 0 && (
@@ -483,8 +483,8 @@ export function SessionForm({
             setReleasing(null);
           }}
         >
-          The phone that chose {releasing.name} can no longer act as {releasing.name}. The name can
-          then be chosen again, for example on a new phone. Nothing {releasing.name} entered is
+          The device that chose {releasing.name} can no longer act as {releasing.name}. The name can
+          then be chosen again, for example on a new device. Nothing {releasing.name} entered is
           deleted.
         </ConfirmDialog>
       )}
@@ -668,7 +668,7 @@ function QuestionEditor({
             className="min-h-24 rounded-lg border border-slate-300 bg-white px-3 py-2 text-base focus:border-indigo-600 focus:outline-none"
           />
           <p id={id("description-hint")} className="text-sm text-slate-600">
-            Optional. Markdown works. Participants can expand it on their phone.
+            Optional. Markdown works. Participants can expand it on their device.
           </p>
         </div>
       ) : (

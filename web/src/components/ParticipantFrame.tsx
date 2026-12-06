@@ -40,7 +40,7 @@ export function ParticipantFrame({
         {me !== undefined && session?.myCode && (
           <p className="flex min-w-0 text-sm text-slate-600">
             <span className="truncate">You are {me.name}</span>
-            <span className="shrink-0 whitespace-pre">{` · code ${session.myCode}`}</span>
+            <span className="shrink-0 whitespace-pre">{` · PIN ${session.myCode}`}</span>
           </p>
         )}
       </div>
@@ -53,7 +53,7 @@ export function ParticipantFrame({
           }}
           className="-mt-3 self-end text-sm text-indigo-700 underline"
         >
-          Leave this phone
+          Leave this device
         </button>
       )}
       {children}
@@ -99,7 +99,7 @@ function LeaveDialog({
 
   return (
     <ConfirmDialog
-      title="Leave this phone?"
+      title="Leave this device?"
       confirmLabel="Leave"
       tone="primary"
       busy={busy || drafts !== "saved"}
@@ -109,7 +109,7 @@ function LeaveDialog({
       }}
       onCancel={onCancel}
     >
-      <p>Remember {session.myCode} to come back.</p>
+      <p>Remember PIN {session.myCode} to come back.</p>
       {drafts !== "saved" && (
         <p className="mt-2 font-medium text-amber-800">
           {drafts === "offline"
@@ -118,7 +118,7 @@ function LeaveDialog({
         </p>
       )}
       <p className="mt-2">
-        The next person can then choose a name on this phone. What you locked stays locked.
+        The next person can then choose a name on this device. What you locked stays locked.
       </p>
     </ConfirmDialog>
   );

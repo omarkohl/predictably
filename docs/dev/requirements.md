@@ -60,7 +60,7 @@ is used for many groups, sessions, and questions.
     The predictions are those the scoring uses: every locked predictor about
     every other person with a locked answer to the question, with unset options
     sharing the rest and nothing set counting as uniform; values about persons
-    without a locked answer are left out. Drafts, devices and personal codes
+    without a locked answer are left out. Drafts, devices and PINs
     are never exported. CSV cells that start with `=`, `+`, `-`, `@`, tab or CR
     get a leading `'`, so spreadsheets do not run them as formulas.
 11. The admin participates as a normal person: they open the participant link
@@ -77,17 +77,19 @@ is used for many groups, sessions, and questions.
 2. Welcome screen. It says: "After the reveal, all answers and predictions are
    visible to the group."
 3. Select own name from the list. The server sets a cookie and the name is
-   claimed. At the first claim the app creates a 4-digit personal code and
-   shows it once prominently ("Remember it to continue on another phone"),
-   then in a small "You are X · code 1234" line on the participant screens.
-   A claimed name can only be selected with its code, on any device; the
-   correct code moves the name to the new device and the old one loses it.
-   After 5 wrong codes for a name within 10 minutes, that name refuses codes
-   until 10 minutes after the first of them. Names claimed before codes
-   existed get a code at their next page load. While the session is Open, a
-   "Leave this phone" action (confirmation: "Remember 1234 to come back")
-   frees the phone from the name and shows the name list again; the name keeps
-   its code and its locked data.
+   claimed. At the first claim the app creates a 4-digit PIN and shows it
+   once prominently ("Remember it to continue on another device"), then in a
+   small "You are X · PIN 1234" line on the participant screens. The UI says
+   "PIN", never "code", so it is not confused with the session code, and
+   "device", never "phone", since some people use a laptop or tablet.
+   A claimed name can only be selected with its PIN, on any device; the
+   correct PIN moves the name to the new device and the old one loses it.
+   After 5 wrong PINs for a name within 10 minutes, that name refuses PINs
+   until 10 minutes after the first of them. Names claimed before PINs
+   existed get a PIN at their next page load. While the session is Open, a
+   "Leave this device" action (confirmation: "Remember PIN 1234 to come back")
+   frees the device from the name and shows the name list again; the name
+   keeps its PIN and its locked data.
 4. **Step 1, answer:** answer all questions. Edit freely, then lock ("this is
    final").
 5. **Step 2, predict:** per question, one person per screen (prototype C,
@@ -208,8 +210,8 @@ admin. Three tabs (prototype B, see [Prototypes](#prototypes)):
 - Person arrives late: admin adds them while Open. Existing locks stay. Others
   can add predictions for them via the "new persons" banner; else uniform
   applies. To keep a latecomer out of scoring, the admin does not add them.
-- Person changes phone or clears cookies: they select their name and enter
-  their code. If they forgot it, the admin reads it from the overview or
+- Person changes device or clears cookies: they select their name and enter
+  their PIN. If they forgot it, the admin reads it from the overview or
   releases the name.
 - Several people share one phone: each one leaves the phone after their turn,
   and the next one selects their own name. Leave is possible only while Open.
@@ -229,7 +231,7 @@ admin. Three tabs (prototype B, see [Prototypes](#prototypes)):
 
 - Personal links or per-person QR codes.
 - Real authentication for participants (beyond the name-claim cookie and the
-  4-digit personal code).
+  4-digit PIN).
 - Anonymous mode or hidden results after the reveal.
 - Per-person reveal.
 - An "exclude person from scoring" function.

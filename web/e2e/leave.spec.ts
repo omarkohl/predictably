@@ -10,14 +10,14 @@ test("people share one phone: each leaves it for the next and comes back with th
   const code = await createTwoQuestionSession(page, `Shared ${String(Date.now())}`, ["Ana", "Ben"]);
   const phone = await newPhone(browser);
   await answerAndLockOn(phone, code, "Ana", ["Tea", "One box"]);
-  const line = (await phone.getByText(/^You are Ana · code \d{4}$/).textContent()) ?? "";
+  const line = (await phone.getByText(/^You are Ana · PIN \d{4}$/).textContent()) ?? "";
   const personal = line.slice(-4);
 
   await phone.context().setOffline(true);
   await phone.getByRole("button", { name: "Likely Tea" }).click();
-  await phone.getByRole("button", { name: "Leave this phone" }).click();
-  const dialog = phone.getByRole("dialog", { name: "Leave this phone?" });
-  await expect(dialog).toContainText(`Remember ${personal} to come back`);
+  await phone.getByRole("button", { name: "Leave this device" }).click();
+  const dialog = phone.getByRole("dialog", { name: "Leave this device?" });
+  await expect(dialog).toContainText(`Remember PIN ${personal} to come back`);
   await expect(dialog).toContainText("Your last change is not saved yet.");
   await expect(dialog.getByRole("button", { name: "Leave", exact: true })).toBeDisabled();
   await phone.context().setOffline(false);
@@ -30,15 +30,15 @@ test("people share one phone: each leaves it for the next and comes back with th
   await phone.getByRole("button", { name: "Got it" }).click();
   await expect(phone.getByText(/^Hi Ben!/)).toBeVisible();
 
-  await phone.getByRole("button", { name: "Leave this phone" }).click();
+  await phone.getByRole("button", { name: "Leave this device" }).click();
   await phone
-    .getByRole("dialog", { name: "Leave this phone?" })
+    .getByRole("dialog", { name: "Leave this device?" })
     .getByRole("button", { name: "Leave", exact: true })
     .click();
   await phone.getByRole("button", { name: "Ana" }).click();
-  const ask = phone.getByRole("dialog", { name: "Enter Ana’s code" });
-  await ask.getByLabel("Code").fill(personal);
+  const ask = phone.getByRole("dialog", { name: "Enter Ana’s PIN" });
+  await ask.getByLabel("PIN").fill(personal);
   await ask.getByRole("button", { name: "Continue as Ana" }).click();
-  await expect(phone.getByText(`You are Ana · code ${personal}`)).toBeVisible();
+  await expect(phone.getByText(`You are Ana · PIN ${personal}`)).toBeVisible();
   await expect(phone.getByRole("heading", { name: "Ben", level: 2 })).toBeVisible();
 });
