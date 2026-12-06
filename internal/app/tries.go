@@ -8,7 +8,7 @@ import (
 )
 
 var (
-	ErrTooManyTries  = errors.New("too many wrong codes for this name: wait 10 minutes and try again")
+	ErrTooManyTries  = errors.New("too many wrong PINs for this name: wait 10 minutes and try again")
 	ErrTooManyLogins = errors.New("too many wrong passwords: wait a minute and try again")
 )
 

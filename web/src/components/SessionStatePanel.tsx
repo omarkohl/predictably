@@ -11,7 +11,7 @@ const explanations: Record<string, string> = {
   ended:
     "Participants can no longer answer or predict and see their entries read-only. Results stay hidden.",
   revealed:
-    "Everyone sees all answers, all predictions and the scores, on their phone and on the beamer.",
+    "Everyone sees all answers, all predictions and the scores, on their device and on the beamer.",
 };
 
 interface Transition {
@@ -54,7 +54,7 @@ const transitions: Record<string, Transition> = {
   "revealed>ended": {
     button: "Hide results",
     title: () => "Hide the results again?",
-    body: "The results disappear from phones and the beamer until you reveal them again. Anyone who already looked has seen them.",
+    body: "The results disappear from devices and the beamer until you reveal them again. Anyone who already looked has seen them.",
     confirm: "Hide results",
     back: true,
   },
