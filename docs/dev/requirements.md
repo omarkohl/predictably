@@ -206,6 +206,9 @@ admin. Three tabs (prototype B, see [Prototypes](#prototypes)):
 ### Tag index
 
 - [DEFERRED] JSON/CSV export of a session.
+- [DEFERRED] Several hosts on one deployment (a super-admin creates events with their own
+  admin). Today each group runs its own container.
+- [DEFERRED] The same person across sessions (for example a long-term ranking).
 
 ## Prototypes
 

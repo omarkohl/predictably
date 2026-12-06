@@ -1,6 +1,6 @@
 # Progress (older entries: jj history)
 
-Next: none until the owner tags v0.1.0; then step 16 (PLAN.md "Blocked").
+Next: step 17 (predict everyone). Step 16 waits for the v0.1.0 tag.
 
 ## Facts for later steps
 
@@ -43,12 +43,22 @@ Next: none until the owner tags v0.1.0; then step 16 (PLAN.md "Blocked").
 
 1. Tag v0.1.0 to unblock step 16 (upgrade test, PLAN.md "Blocked").
 2. CHANGELOG `0.1.0` is dated 2026-11-28 (when it was written): change the date if you tag later.
-3. No login rate limiting on `/admin`: a public instance relies on a strong `ADMIN_PASSWORD`.
-4. Logout only clears the cookie; a copied admin cookie stays valid 30 days (a password change ends all).
-5. Enable Dependabot security updates and secret scanning in the GitHub settings (cannot be done in code).
-6. `linkcheck`, `vulncheck`, `audit` run in CI only (blocked here); external links were not checked locally.
-7. Admin results have no Me tab, though requirements say "three tabs" for both (the host plays on a phone).
-8. Ending discards unlocked drafts (requirements, literally), so a Reopen starts with empty drafts.
+3. Logout only clears the cookie; a copied admin cookie stays valid 30 days (a password change ends all).
+4. Enable Dependabot security updates and secret scanning in the GitHub settings (cannot be done in code).
+5. `linkcheck`, `vulncheck`, `audit` run in CI only (blocked here); external links were not checked locally.
+6. Admin results have no Me tab, though requirements say "three tabs" for both (the host plays on a phone).
+
+### Assumptions in the v0.2 plan (owner decided 2026-12-03; revisit if wrong)
+
+- Owner chose: personal 4-digit codes, predict everyone on the list, defer super-admin and
+  cross-session identity (now [DEFERRED] in requirements), plus login limit, collapsed read-only
+  editor, keep drafts on End, export.
+- Codes: created at first claim; needed for every later claim; a correct code moves the name;
+  5 wrong codes per name per 10 min; admin sees codes; Release clears device and code.
+- Results name picker after the reveal needs no code (all data is public then).
+- Login limit is global (not per IP: behind a proxy every request has the proxy's IP), so an
+  attacker can block admin logins for a minute; existing admin cookies keep working.
+- Export: JSON and CSV, any state, locked data only.
 
 ### Known limits (accepted, change if they matter)
 
@@ -64,7 +74,7 @@ Next: none until the owner tags v0.1.0; then step 16 (PLAN.md "Blocked").
 - Duplicate appends " (copy)" and opens the editor; persons are added one at a time (no bulk paste).
 - A session can open without persons; renaming in Open counts as a text fix; removing a person asks and applies on Save.
 - Every state change asks first (Reveal and going back in red) and sends the state the admin saw (stale page → 409).
-- A phone holds one name per session, only the host releases it (any state via API, buttons in Draft/Open).
+- A phone holds one name per session; the host releases it (any state via API, buttons in Draft/Open). Step 18 adds codes.
 - Answers: one page, saved per tap, description collapsed, no raw HTML or images in Markdown.
 - Predictions: clamp while typing (120 → 100); "Likely X" = 80 % on X; lock with nothing set is allowed (uniform).
 - Prediction screen resumes at the first untouched screen; lock disabled while a total is off, with a "Fix the total" jump.
