@@ -34,6 +34,8 @@ export function HomePage() {
             <input
               id={inputID}
               required
+              // eslint-disable-next-line jsx-a11y/no-autofocus -- typing the code is the only task here
+              autoFocus
               autoComplete="off"
               autoCapitalize="none"
               autoCorrect="off"
