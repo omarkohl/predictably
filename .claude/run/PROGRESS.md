@@ -24,19 +24,18 @@ Next: no open step (16 is blocked). Step 16 waits for the v0.1.0 tag.
   Go API (`ADMIN_PASSWORD=dev`, `DATA_DIR=data`) and Vite.
   The seed uses a fixed clock (2026-01-01 18:00 UTC) and `fake.NewRandom(1)`, so codes repeat;
   the cookie secret is created with real randomness first. Seeded names are held by devices
-  nobody has (enter a name's code from the admin overview, or release it, to play as it).
+  nobody has (enter a name's PIN from the admin overview, or release it, to play as it).
 - The Dockerfile builds only `./cmd/predictably`.
 - E2E: run with `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/home/omar/.cache/ms-playwright/chromium_headless_shell-1254/chrome-headless-shell-linux64/chrome-headless-shell`.
 - Targets (step 17): all others once own answers are locked; `Person.AddedAt` (migration 0006,
   older rows take the session's `created_at`) orders late additions and defines "new persons"
   (added after the predictions lock). `domain.Edit` takes `now` for new persons.
-- Codes (step 18): `Person.Code` (migration 0007, clear text), `domain.Claim(s, id, device, code,
-  newCode)`, `domain.GiveCode` on load for names claimed before codes. `App.Join` takes the code;
-  errors: code needed 401, wrong 403, too many 429 (`app.codeTries`, in memory, only joins that
-  send a code). A phone that holds another name gets 409 even with a right code (step 19 adds
-  Leave). The big "Remember your code" screen is client state after a fresh claim (a reload skips
-  it; the small "You are X · code 1234" line stays). Admin overview hides each code behind a
-  "Show code" tap (projector), then shows "Personal code 1234".
+- PINs (step 18): `Person.PIN` (migration 0007, column `pin`, clear text), `domain.Claim(s, id,
+  device, pin, newPIN)`, `domain.GivePIN` on load for names claimed before PINs. `App.Join` takes
+  the PIN; errors: PIN needed 401, wrong 403, too many 429 (`app.pinTries`, in memory, only joins
+  that send a PIN). A device that holds another name gets 409 even with a right PIN. The big
+  "Remember your PIN" screen is client state after a fresh claim (a reload skips it; the small
+  "You are X · PIN 1234" line stays). Admin overview hides each PIN behind a "Show PIN" tap.
 - Leave (step 19): `domain.Leave`, `App.Leave`, `POST /api/sessions/{code}/leave`; Open only
   (409 otherwise, like Claim), 403 without a name. Clears the device, keeps code and data.
   `Person.Claimed()` (device or code) drives "taken" and the admin's Claimed/Release. The frame

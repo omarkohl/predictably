@@ -13,10 +13,10 @@ var (
 )
 
 const (
-	maxCodeTries  = 5
-	codeTryWindow = 10 * time.Minute
-	maxLogins     = 5
-	loginWindow   = time.Minute
+	maxPINTries  = 5
+	pinTryWindow = 10 * time.Minute
+	maxLogins    = 5
+	loginWindow  = time.Minute
 )
 
 // tries lives in memory: a restart clears it, which only gives a guesser a

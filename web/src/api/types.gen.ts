@@ -89,7 +89,7 @@ export interface ParticipantSession {
   state: string;
   persons: ParticipantPerson[];
   meId: number /* int64 */;
-  myCode: string;
+  myPin: string;
   questions: Question[];
   answers: Answer[];
   answersLocked: boolean;
@@ -110,11 +110,11 @@ export interface ParticipantPerson {
   predicted: boolean;
 }
 /**
- * Code is needed only for a name that another phone already chose.
+ * PIN is needed only for a name that another device already chose.
  */
 export interface JoinRequest {
   personId: number /* int64 */;
-  code?: string;
+  pin?: string;
 }
 export interface Answer {
   questionId: number /* int64 */;
@@ -168,7 +168,7 @@ export interface PersonProgress {
   predicted: boolean;
   predictedTargets: number /* int */;
   targets: number /* int */;
-  code: string;
+  pin: string;
 }
 export interface PersonValues {
   answers: Answer[];

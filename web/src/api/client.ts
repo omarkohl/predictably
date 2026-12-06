@@ -226,9 +226,9 @@ export async function getPersonResults(code: string, personId: number): Promise<
 export async function joinSession(
   code: string,
   personId: number,
-  personal = "",
+  pin = "",
 ): Promise<ParticipantSession> {
-  const request: JoinRequest = { personId, ...(personal === "" ? {} : { code: personal }) };
+  const request: JoinRequest = { personId, ...(pin === "" ? {} : { pin }) };
   const res = await participant("POST", `${publicPath(code)}/join`, request);
   return (await res.json()) as ParticipantSession;
 }

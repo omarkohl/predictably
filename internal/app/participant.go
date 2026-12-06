@@ -34,7 +34,7 @@ type ParticipantView struct {
 	State         domain.State
 	Persons       []NameStatus
 	MeID          int64
-	MyCode        string
+	MyPIN         string
 	Questions     []domain.Question
 	MyAnswers     map[int64]int64
 	AnswersLocked bool
@@ -46,10 +46,10 @@ type ParticipantView struct {
 func (a *App) ParticipantSession(ctx context.Context, code, deviceToken string) (ParticipantView, error) {
 	device := deviceID(deviceToken)
 	s, err := a.store.SessionByCode(ctx, code)
-	if me, ok := s.PersonOf(device); err == nil && ok && me.Code == "" {
-		personal := a.personalCode()
+	if me, ok := s.PersonOf(device); err == nil && ok && me.PIN == "" {
+		pin := a.newPIN()
 		s, err = a.store.UpdateSession(ctx, code, func(current domain.Session) (domain.Session, error) {
-			return domain.GiveCode(current, device, personal), nil
+			return domain.GivePIN(current, device, pin), nil
 		})
 	}
 	if err != nil {
@@ -66,22 +66,22 @@ func (a *App) ParticipantSession(ctx context.Context, code, deviceToken string) 
 	return v, nil
 }
 
-// Join claims a name; personal is the code of a name another phone chose.
-func (a *App) Join(ctx context.Context, code, deviceToken string, personID int64, personal string) (ParticipantView, string, error) {
+// Join claims a name; pin is needed for a name another device chose.
+func (a *App) Join(ctx context.Context, code, deviceToken string, personID int64, pin string) (ParticipantView, string, error) {
 	if len(deviceToken) != base64.RawURLEncoding.EncodedLen(deviceTokenSize) {
 		deviceToken = base64.RawURLEncoding.EncodeToString(a.random.Bytes(deviceTokenSize))
 	}
 	device := deviceID(deviceToken)
 	now := a.clock.Now()
-	if personal != "" && !a.codeTries.take(personID, now) {
+	if pin != "" && !a.pinTries.take(personID, now) {
 		return ParticipantView{}, "", ErrTooManyTries
 	}
-	newCode := a.personalCode()
+	fresh := a.newPIN()
 	s, err := a.store.UpdateSession(ctx, code, func(current domain.Session) (domain.Session, error) {
-		return domain.Claim(current, personID, device, personal, newCode)
+		return domain.Claim(current, personID, device, pin, fresh)
 	})
-	if personal != "" && !errors.Is(err, domain.ErrWrongCode) {
-		a.codeTries.forgive(personID, now)
+	if pin != "" && !errors.Is(err, domain.ErrWrongPIN) {
+		a.pinTries.forgive(personID, now)
 	}
 	if err != nil {
 		return ParticipantView{}, "", fmt.Errorf("join session %s: %w", code, err)
@@ -196,7 +196,7 @@ func participantView(s domain.Session, device string) ParticipantView {
 	}
 	if me, ok := s.PersonOf(device); ok {
 		v.MeID = me.ID
-		v.MyCode = me.Code
+		v.MyPIN = me.PIN
 		v.MyAnswers = me.Answers
 		v.AnswersLocked = me.AnswersLocked()
 		v.Targets = domain.PredictionTargets(s, me.ID)
@@ -204,8 +204,8 @@ func participantView(s domain.Session, device string) ParticipantView {
 	return v
 }
 
-func (a *App) personalCode() string {
-	return domain.PersonalCode([8]byte(a.random.Bytes(8)))
+func (a *App) newPIN() string {
+	return domain.NewPIN([8]byte(a.random.Bytes(8)))
 }
 
 // Only a hash is stored, so the database alone cannot impersonate a phone.
