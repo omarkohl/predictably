@@ -51,6 +51,8 @@ export function LoginForm({ onLoggedIn }: { onLoggedIn: () => void }) {
             autoCorrect="off"
             spellCheck={false}
             required
+            // eslint-disable-next-line jsx-a11y/no-autofocus -- typing the password is the only task here
+            autoFocus
             value={password}
             onChange={(event) => {
               setPassword(event.target.value);
