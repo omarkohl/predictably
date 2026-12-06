@@ -1,6 +1,6 @@
 # Progress (older entries: jj history)
 
-Next: step 18 (personal code). Step 16 waits for the v0.1.0 tag.
+Next: step 19 (leave). Step 16 waits for the v0.1.0 tag.
 
 ## Facts for later steps
 
@@ -24,12 +24,19 @@ Next: step 18 (personal code). Step 16 waits for the v0.1.0 tag.
   Go API (`ADMIN_PASSWORD=dev`, `DATA_DIR=data`) and Vite.
   The seed uses a fixed clock (2026-01-01 18:00 UTC) and `fake.NewRandom(1)`, so codes repeat;
   the cookie secret is created with real randomness first. Seeded names are held by devices
-  nobody has (release one to play as it).
+  nobody has (enter a name's code from the admin overview, or release it, to play as it).
 - The Dockerfile builds only `./cmd/predictably`.
 - E2E: run with `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/home/omar/.cache/ms-playwright/chromium_headless_shell-1254/chrome-headless-shell-linux64/chrome-headless-shell`.
 - Targets (step 17): all others once own answers are locked; `Person.AddedAt` (migration 0006,
   older rows take the session's `created_at`) orders late additions and defines "new persons"
   (added after the predictions lock). `domain.Edit` takes `now` for new persons.
+- Codes (step 18): `Person.Code` (migration 0007, clear text), `domain.Claim(s, id, device, code,
+  newCode)`, `domain.GiveCode` on load for names claimed before codes. `App.Join` takes the code;
+  errors: code needed 401, wrong 403, too many 429 (`app.codeTries`, in memory, only joins that
+  send a code). A phone that holds another name gets 409 even with a right code (step 19 adds
+  Leave). The big "Remember your code" screen is client state after a fresh claim (a reload skips
+  it; the small "You are X · code 1234" line stays). Admin overview hides each code behind a
+  "Show code" tap (projector), then shows "Personal code 1234".
 - Docker here: start `dockerd`; build a copy of the Dockerfile with the proxy CA
   (`docker build --network host --build-context ca=/root/.ccr -f <copy> -t predictably:dev .`,
   the copy adds `COPY --from=ca ca-bundle.crt` for node via `NODE_EXTRA_CA_CERTS` and over
@@ -67,6 +74,8 @@ Next: step 18 (personal code). Step 16 waits for the v0.1.0 tag.
 
 - "Locked" compares timestamps from the clock: assumes the server clock never steps backwards.
 - A lock retry that arrives after the admin added someone also locks that person at default (rare).
+- A name claimed before codes existed asks for a code nobody knows (409) until its phone loads
+  the page again and gets one.
 - Do not upgrade to the step 17 schema (migration 0006) during an Open session: old late-answer
   drafts would count as locked.
 - Release tests run on the amd64 image only; arm64 is the same pure-Go cross-compile.

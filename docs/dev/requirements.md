@@ -40,8 +40,11 @@ is used for many groups, sessions, and questions.
 6. "Show values" per person shows the data, with the warning "You are a
    participant. This shows the data of X before the reveal."
 7. Add persons at any time while Open. Delete a person with a confirmation
-   dialog; cascade delete all related data. Release a claimed name (for
-   example, the person changed phone).
+   dialog; cascade delete all related data. The overview shows the personal
+   code of each claimed name after a "Show code" tap (the page may be on a
+   projector). Release a claimed name (for example, the person
+   forgot the code): this clears the device and the code, so the next claim is
+   free and gets a new code.
 8. End the session at any time, also if some persons are not done.
 9. Reveal to all with one button.
 10. The admin participates as a normal person: they open the participant link
@@ -57,7 +60,14 @@ is used for many groups, sessions, and questions.
 2. Welcome screen. It says: "After the reveal, all answers and predictions are
    visible to the group."
 3. Select own name from the list. The server sets a cookie and the name is
-   claimed. Other devices cannot select a claimed name.
+   claimed. At the first claim the app creates a 4-digit personal code and
+   shows it once prominently ("Remember it to continue on another phone"),
+   then in a small "You are X · code 1234" line on the participant screens.
+   A claimed name can only be selected with its code, on any device; the
+   correct code moves the name to the new device and the old one loses it.
+   After 5 wrong codes for a name within 10 minutes, that name refuses codes
+   until 10 minutes after the first of them. Names claimed before codes
+   existed get a code at their next page load.
 4. **Step 1, answer:** answer all questions. Edit freely, then lock ("this is
    final").
 5. **Step 2, predict:** per question, one person per screen (prototype C,
@@ -173,7 +183,9 @@ admin. Three tabs (prototype B, see [Prototypes](#prototypes)):
 - Person arrives late: admin adds them while Open. Existing locks stay. Others
   can add predictions for them via the "new persons" banner; else uniform
   applies. To keep a latecomer out of scoring, the admin does not add them.
-- Person changes phone or clears cookies: admin releases the name.
+- Person changes phone or clears cookies: they select their name and enter
+  their code. If they forgot it, the admin reads it from the overview or
+  releases the name.
 - Person never answers: others can predict them, but no one is scored on them.
 - Person answers but never locks predictions: not ranked; others are still
   scored on predictions about them.
@@ -189,7 +201,8 @@ admin. Three tabs (prototype B, see [Prototypes](#prototypes)):
 ## Explicit non-goals
 
 - Personal links or per-person QR codes.
-- Real authentication for participants (beyond the name-claim cookie).
+- Real authentication for participants (beyond the name-claim cookie and the
+  4-digit personal code).
 - Anonymous mode or hidden results after the reveal.
 - Per-person reveal.
 - An "exclude person from scoring" function.

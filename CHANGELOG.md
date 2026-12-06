@@ -6,6 +6,11 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **Personal codes**: each participant gets a 4-digit code when they pick their
+  name, and can continue on another phone with it; the host sees every code.
+
 ### Changed
 
 - **Predict everyone**: participants predict every other person on the list

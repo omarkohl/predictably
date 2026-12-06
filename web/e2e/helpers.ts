@@ -79,6 +79,7 @@ export async function answerAndLockOn(
     .getByRole("dialog")
     .getByRole("button", { name: `Yes, I am ${name}` })
     .click();
+  await phone.getByRole("button", { name: "Got it" }).click();
   for (const answer of answers) {
     await phone.getByRole("radio", { name: answer }).check();
   }

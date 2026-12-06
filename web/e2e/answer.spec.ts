@@ -43,6 +43,7 @@ test("a participant answers, keeps the draft through a reload and an outage, and
   await joinWithCode(phone, code);
   await phone.getByRole("button", { name: "Ana" }).click();
   await phone.getByRole("dialog").getByRole("button", { name: "Yes, I am Ana" }).click();
+  await phone.getByRole("button", { name: "Got it" }).click();
 
   await expect(phone.getByRole("heading", { name: "Your answers" })).toBeVisible();
   const lock = phone.getByRole("button", { name: "Lock answers" });

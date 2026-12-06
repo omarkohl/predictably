@@ -95,6 +95,7 @@ type ParticipantSession struct {
 	State         string              `json:"state"`
 	Persons       []ParticipantPerson `json:"persons"`
 	MeID          int64               `json:"meId"`
+	MyCode        string              `json:"myCode"`
 	Questions     []Question          `json:"questions"`
 	Answers       []Answer            `json:"answers"`
 	AnswersLocked bool                `json:"answersLocked"`
@@ -114,8 +115,10 @@ type ParticipantPerson struct {
 	Predicted bool   `json:"predicted"`
 }
 
+// Code is needed only for a name that another phone already chose.
 type JoinRequest struct {
-	PersonID int64 `json:"personId"`
+	PersonID int64  `json:"personId"`
+	Code     string `json:"code,omitempty"`
 }
 
 type Answer struct {
@@ -169,6 +172,7 @@ type PersonProgress struct {
 	Predicted        bool   `json:"predicted"`
 	PredictedTargets int    `json:"predictedTargets"`
 	Targets          int    `json:"targets"`
+	Code             string `json:"code"`
 }
 
 type PersonValues struct {

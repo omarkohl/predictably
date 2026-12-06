@@ -18,15 +18,7 @@ Rules for every step:
 ## Steps
 
 - [x] 14 `make dev` seed data. 15 ADR 0004 scoring rules. 17 Predict everyone (targets = all
-  others; persons get an added-at time).
-- [ ] 18 **Personal code**: at the first claim of a name the app creates a 4-digit code (injected
-  `Random`) and shows it once prominently ("Remember it to continue on another phone") and later
-  in a small "You are X · code 1234" line. A name that has a code can only be claimed with it,
-  on any device; a correct code moves the name to the new device (the old one loses it). Wrong
-  codes: at most 5 per name per 10 min (injected `Clock`, in memory). Admin overview shows each
-  code. Admin "Release" clears device and code (next claim is free, new code). Persons claimed
-  before the upgrade get a code at their next session load. Update requirements (participant 3,
-  edge cases, non-goals).
+  others; persons get an added-at time). 18 Personal 4-digit codes.
 - [ ] 19 **Leave**: participant action "Leave this phone" (confirmation shows the code) frees the
   device from the name, for shared phones. Locked data stays locked.
 - [ ] 20 **Results for anyone**: after the reveal, a visitor without a name gets "Who are you?" on

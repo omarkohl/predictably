@@ -28,7 +28,7 @@ func (s *server) join(w http.ResponseWriter, r *http.Request) {
 		s.writeJSON(w, http.StatusBadRequest, ErrorResponse{Error: "the body must be JSON with a personId"})
 		return
 	}
-	view, token, err := s.app.Join(r.Context(), r.PathValue("code"), deviceToken(r), in.PersonID)
+	view, token, err := s.app.Join(r.Context(), r.PathValue("code"), deviceToken(r), in.PersonID, in.Code)
 	if err != nil {
 		s.writeError(w, err)
 		return
@@ -142,6 +142,7 @@ func participantSession(v app.ParticipantView) ParticipantSession {
 		State:   string(v.State),
 		Persons: make([]ParticipantPerson, len(v.Persons)),
 		MeID:    v.MeID,
+		MyCode:  v.MyCode,
 	}
 	for i, p := range v.Persons {
 		resp.Persons[i] = ParticipantPerson(p)

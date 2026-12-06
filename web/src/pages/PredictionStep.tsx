@@ -176,7 +176,7 @@ export function PredictionStep({
   const firstIncomplete = notComplete[0];
 
   return (
-    <ParticipantFrame title={session.title}>
+    <ParticipantFrame title={session.title} session={session}>
       <header className="flex flex-col gap-3">
         {onLeave !== undefined && (
           <button

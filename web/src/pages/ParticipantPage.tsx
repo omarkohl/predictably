@@ -34,6 +34,7 @@ export function ParticipantPage() {
   const [attempt, setAttempt] = useState(0);
   const loads = useRef(0);
   const [adding, setAdding] = useState(false);
+  const [newCode, setNewCode] = useState<string | null>(null);
   const setLoad = useCallback((next: Load) => {
     loads.current += 1;
     setLoadNow(next);
@@ -148,6 +149,27 @@ export function ParticipantPage() {
       </Frame>
     );
   }
+  if (me !== undefined && newCode !== null) {
+    return (
+      <Frame title={session.title}>
+        <h1 className="text-3xl font-bold tracking-tight">Remember your code</h1>
+        <p className="text-slate-700">You are {me.name}. Your personal code is</p>
+        <p className="text-center font-mono text-6xl font-bold tracking-widest">{newCode}</p>
+        <p className="text-slate-700">
+          Remember it to continue on another phone. You also see it at the top of the page.
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            setNewCode(null);
+          }}
+          className="h-12 rounded-lg bg-indigo-600 font-semibold text-white"
+        >
+          Got it
+        </button>
+      </Frame>
+    );
+  }
   if (me !== undefined && session.state === "open") {
     const onLocked = (s: ParticipantSession) => {
       setAdding(false);
@@ -225,7 +247,8 @@ export function ParticipantPage() {
   return (
     <Welcome
       session={session}
-      onJoined={(s) => {
+      onJoined={(s, fresh) => {
+        if (fresh) setNewCode(s.myCode);
         setLoad({ kind: "ready", session: s });
       }}
       onStale={refreshQuietly}
@@ -239,20 +262,44 @@ function Welcome({
   onStale,
 }: {
   session: ParticipantSession;
-  onJoined: (s: ParticipantSession) => void;
+  onJoined: (s: ParticipantSession, fresh: boolean) => void;
   onStale: () => void;
 }) {
   const [choosing, setChoosing] = useState<ParticipantPerson | null>(null);
+  const [needsCode, setNeedsCode] = useState(false);
+  const [personal, setPersonal] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  function choose(person: ParticipantPerson) {
+    setError(null);
+    setPersonal("");
+    setNeedsCode(person.taken);
+    setChoosing(person);
+  }
 
   async function confirm(person: ParticipantPerson) {
     setBusy(true);
     setError(null);
     try {
-      onJoined(await joinSession(session.code, person.id));
+      const joined = await joinSession(session.code, person.id, needsCode ? personal.trim() : "");
+      onJoined(joined, !needsCode);
     } catch (err) {
       setBusy(false);
+      if (err instanceof RefusedError && err.status === 401) {
+        setNeedsCode(true);
+        setError(`Someone chose ${person.name} meanwhile. Enter the code to continue.`);
+        onStale();
+        return;
+      }
+      if (err instanceof RefusedError && err.status === 403) {
+        setError("This code is wrong.");
+        return;
+      }
+      if (err instanceof RefusedError && err.status === 429) {
+        setError("Too many wrong codes. Wait 10 minutes and try again.");
+        return;
+      }
       if (err instanceof RefusedError && (err.status === 404 || err.status === 409)) {
         setError(`${person.name} can no longer be chosen. The list of names has been updated.`);
         onStale();
@@ -282,12 +329,10 @@ function Welcome({
             <li key={p.id}>
               <button
                 type="button"
-                disabled={p.taken}
                 onClick={() => {
-                  setError(null);
-                  setChoosing(p);
+                  choose(p);
                 }}
-                className="flex h-14 w-full items-center justify-between rounded-xl border border-slate-300 px-4 text-left text-lg font-semibold text-slate-900 disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-400"
+                className="flex h-14 w-full items-center justify-between rounded-xl border border-slate-300 px-4 text-left text-lg font-semibold text-slate-900"
               >
                 <span className="truncate">{p.name}</span>
                 {p.taken && <span className="text-sm font-normal">taken</span>}
@@ -297,9 +342,45 @@ function Welcome({
         </ul>
       )}
       <p className="text-sm text-slate-600">
-        Your name is not listed or already taken? Ask the host.
+        Your name is not listed, or you forgot your code? Ask the host.
       </p>
-      {choosing !== null && (
+      {choosing !== null && needsCode && (
+        <ConfirmDialog
+          title={`Enter ${choosing.name}’s code`}
+          confirmLabel={`Continue as ${choosing.name}`}
+          tone="primary"
+          busy={busy}
+          error={error}
+          onConfirm={() => {
+            void confirm(choosing);
+          }}
+          onCancel={() => {
+            setChoosing(null);
+          }}
+        >
+          <p>
+            {choosing.name} was chosen on another phone. Enter the 4-digit code shown there. That
+            phone then loses the name.
+          </p>
+          <label className="mt-3 flex flex-col gap-1.5 font-medium">
+            Code
+            <input
+              value={personal}
+              onChange={(e) => {
+                setPersonal(e.target.value);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") void confirm(choosing);
+              }}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={4}
+              className="h-12 rounded-lg border border-slate-300 px-3 text-center font-mono text-2xl tracking-widest"
+            />
+          </label>
+        </ConfirmDialog>
+      )}
+      {choosing !== null && !needsCode && (
         <ConfirmDialog
           title={`Are you ${choosing.name}?`}
           confirmLabel={`Yes, I am ${choosing.name}`}
@@ -313,7 +394,8 @@ function Welcome({
             setChoosing(null);
           }}
         >
-          This phone then answers and predicts as {choosing.name}. To change it later, ask the host.
+          This phone then answers and predicts as {choosing.name}. You get a code to continue on
+          another phone.
         </ConfirmDialog>
       )}
     </Frame>

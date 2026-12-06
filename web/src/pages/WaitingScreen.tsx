@@ -21,7 +21,7 @@ export function WaitingScreen({
 }) {
   const added = session.newTargets.length;
   return (
-    <ParticipantFrame title={session.title}>
+    <ParticipantFrame title={session.title} session={session}>
       <p className="break-words text-slate-600">{session.title}</p>
       <h1 className="text-3xl font-bold tracking-tight">Waiting for the reveal</h1>
       <p className="text-slate-700">

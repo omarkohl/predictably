@@ -44,16 +44,32 @@ test("participants choose their names on their own phones, and the admin release
     .getByRole("dialog", { name: "Are you Ana?" })
     .getByRole("button", { name: "Yes, I am Ana" })
     .click();
+  await expect(first.getByRole("heading", { name: "Remember your code" })).toBeVisible();
+  const personal = ((await first.getByText(/^\d{4}$/).textContent()) ?? "").trim();
+  await first.getByRole("button", { name: "Got it" }).click();
   await expect(first.getByText(/^Hi Ana!/)).toBeVisible();
+  await expect(first.getByText(`You are Ana · code ${personal}`)).toBeVisible();
   await first.reload();
   await expect(first.getByText(/^Hi Ana!/)).toBeVisible();
 
   const second = await newPhone(browser);
   await joinWithCode(second, code.toUpperCase());
-  await expect(second.getByRole("button", { name: "Ana" })).toBeDisabled();
   await expect(second.getByRole("button", { name: "Ana" })).toContainText("taken");
+  await second.getByRole("button", { name: "Ana" }).click();
+  const ask = second.getByRole("dialog", { name: "Enter Ana’s code" });
+  await ask.getByLabel("Code").fill(personal === "0000" ? "1111" : "0000");
+  await ask.getByRole("button", { name: "Continue as Ana" }).click();
+  await expect(ask.getByRole("alert")).toHaveText("This code is wrong.");
+  await ask.getByLabel("Code").fill(personal);
+  await ask.getByRole("button", { name: "Continue as Ana" }).click();
+  await expect(second.getByText(/^Hi Ana!/)).toBeVisible();
+  await expect(second.getByText(`You are Ana · code ${personal}`)).toBeVisible();
+  await first.reload();
+  await expect(first.getByRole("heading", { name: "Who are you?" })).toBeVisible();
 
   await page.reload();
+  await page.getByRole("button", { name: "Show the code of Ana" }).click();
+  await expect(page.getByText(`Personal code ${personal}`)).toBeVisible();
   await page.getByRole("button", { name: "Release Ana’s name" }).click();
   await page
     .getByRole("dialog", { name: "Release Ana’s name?" })
@@ -61,14 +77,15 @@ test("participants choose their names on their own phones, and the admin release
     .click();
   await expect(page.getByRole("button", { name: "Release Ana’s name" })).toHaveCount(0);
 
-  await expect(second.getByRole("button", { name: "Ana" })).toBeEnabled();
-  await second.getByRole("button", { name: "Ana" }).click();
-  await second.getByRole("dialog").getByRole("button", { name: "Yes, I am Ana" }).click();
-  await expect(second.getByText(/^Hi Ana!/)).toBeVisible();
+  await expect(first.getByRole("button", { name: "Ana" })).not.toContainText("taken");
+  await first.getByRole("button", { name: "Ana" }).click();
+  await first.getByRole("dialog").getByRole("button", { name: "Yes, I am Ana" }).click();
+  await expect(first.getByRole("heading", { name: "Remember your code" })).toBeVisible();
+  await first.getByRole("button", { name: "Got it" }).click();
+  await expect(first.getByText(/^Hi Ana!/)).toBeVisible();
 
-  await first.reload();
-  await expect(first.getByRole("heading", { name: "Who are you?" })).toBeVisible();
-  await expect(first.getByRole("button", { name: "Ana" })).toBeDisabled();
+  await second.reload();
+  await expect(second.getByRole("heading", { name: "Who are you?" })).toBeVisible();
 });
 
 test("a wrong code shows not found and a draft shows not open yet", async ({ page, browser }) => {
@@ -111,5 +128,6 @@ test("a short network outage keeps the welcome screen and the open question", as
   await phone.context().setOffline(false);
 
   await dialog.getByRole("button", { name: "Yes, I am Ben" }).click();
+  await phone.getByRole("button", { name: "Got it" }).click();
   await expect(phone.getByText(/^Hi Ben!/)).toBeVisible();
 });

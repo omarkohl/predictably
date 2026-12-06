@@ -35,6 +35,8 @@ function hint(p: PersonProgress): string | null {
 export function SessionOverview({ code, questions, overview, stale, failure }: Props) {
   const headingId = useId();
   const [asking, setAsking] = useState<PersonProgress | null>(null);
+  // Hidden by default: the host may show this page on a projector.
+  const [codeOf, setCodeOf] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [shown, setShown] = useState<{ name: string; values: QuestionValues[] } | null>(null);
@@ -104,6 +106,21 @@ export function SessionOverview({ code, questions, overview, stale, failure }: P
                   <div className="min-w-0">
                     <p className="font-semibold break-words">{p.name}</p>
                     {!p.claimed && <p className="text-sm text-slate-500">Name not chosen yet</p>}
+                    {p.code !== "" &&
+                      (codeOf === p.id ? (
+                        <p className="font-mono text-sm text-slate-600">{`Personal code ${p.code}`}</p>
+                      ) : (
+                        <button
+                          type="button"
+                          aria-label={`Show the code of ${p.name}`}
+                          onClick={() => {
+                            setCodeOf(p.id);
+                          }}
+                          className="text-sm font-medium text-indigo-700 underline"
+                        >
+                          Show code
+                        </button>
+                      ))}
                   </div>
                   {p.answered && (
                     <button
