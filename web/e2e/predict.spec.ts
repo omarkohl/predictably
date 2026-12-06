@@ -79,6 +79,7 @@ test("a question tab opens the first person not predicted yet in that question",
     "Cy",
   ]);
   const ana = await answerAndLock(browser, code, "Ana");
+  await expect(ana.getByRole("dialog", { name: "Lock your answers?" })).toBeHidden();
   const first = ((await ana.getByRole("heading", { level: 2 }).textContent()) ?? "").trim();
   const second = first === "Ben" ? "Cy" : "Ben";
   await ana.getByRole("button", { name: "Likely Tea" }).click();
