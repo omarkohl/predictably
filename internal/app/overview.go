@@ -24,7 +24,7 @@ type Overview struct {
 	Persons []PersonProgress
 }
 
-// PersonValues holds locked data only: drafts are discarded for scoring, so
+// PersonValues holds locked data only: drafts never count for scoring, so
 // the admin never sees them either.
 type PersonValues struct {
 	Answers           map[int64]int64

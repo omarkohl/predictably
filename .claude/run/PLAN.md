@@ -19,9 +19,8 @@ Rules for every step:
 
 - [x] 14 `make dev` seed data. 15 ADR 0004 scoring rules. 17 Predict everyone (targets = all
   others; persons get an added-at time). 18 Personal 4-digit codes. 19 Leave this phone (Open
-  only). 20 Results for anyone (Me tab name picker). 21 Admin login limit.
-- [ ] 22 **Keep drafts when ending**: Ended keeps unlocked drafts (still never scored or shown in
-  results); Reopen brings them back. Update requirements (Scoring) and ADR 0004 if it says so.
+  only). 20 Results for anyone (Me tab name picker). 21 Admin login limit. 22 Keep
+  drafts when ending.
 - [ ] 23 **Desktop layout**: admin shell wider (about `max-w-6xl`); session page in two columns
   from `lg` (state, overview, results left; editor right); sessions list as a grid; participant
   results and person pages wider from `lg` (Group: ranking and distributions side by side;

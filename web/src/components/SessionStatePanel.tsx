@@ -33,7 +33,7 @@ const transitions: Record<string, Transition> = {
   "open>ended": {
     button: "End session",
     title: (t) => `End “${t}”?`,
-    body: "Participants can no longer answer or predict. Only locked answers and predictions count; unlocked drafts are discarded. You can reopen the session later.",
+    body: "Participants can no longer answer or predict. Only locked answers and predictions count; unlocked drafts are kept but do not count. You can reopen the session later.",
     confirm: "End session",
     back: false,
   },
@@ -47,7 +47,7 @@ const transitions: Record<string, Transition> = {
   "ended>open": {
     button: "Reopen session",
     title: (t) => `Reopen “${t}”?`,
-    body: "Participants can answer and predict again. Answers and predictions that are already locked stay locked; drafts were discarded when the session ended.",
+    body: "Participants can answer and predict again. Answers and predictions that are already locked stay locked; unlocked drafts come back.",
     confirm: "Reopen session",
     back: true,
   },

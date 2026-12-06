@@ -1,6 +1,6 @@
 # Progress (older entries: jj history)
 
-Next: step 22 (keep drafts when ending). Step 16 waits for the v0.1.0 tag.
+Next: step 23 (desktop layout). Step 16 waits for the v0.1.0 tag.
 
 ## Facts for later steps
 

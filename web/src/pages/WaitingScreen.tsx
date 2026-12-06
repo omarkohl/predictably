@@ -26,7 +26,11 @@ export function WaitingScreen({
       <h1 className="text-3xl font-bold tracking-tight">Waiting for the reveal</h1>
       <p className="text-slate-700">
         {session.state === "ended"
-          ? "The session has ended. The results appear here once the host reveals them."
+          ? `The session has ended. ${
+              session.predictionsLocked && added === 0
+                ? ""
+                : "What you did not lock does not count. "
+            }The results appear here once the host reveals them.`
           : session.predictionsLocked
             ? "Your predictions are locked. The results appear here once the host reveals them."
             : "The results appear here once the host reveals them."}

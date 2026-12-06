@@ -130,43 +130,6 @@ func (s *Store) SessionPredictions(ctx context.Context, code string) (domain.Ses
 	return session, all, nil
 }
 
-func (s *Store) UpdateSessionPredictions(ctx context.Context, code string,
-	change func(domain.Session, map[int64]domain.Predictions) (domain.Session, map[int64]domain.Predictions, error),
-) (domain.Session, error) {
-	var updated domain.Session
-	err := s.inTx(ctx, func(tx *sql.Tx) error {
-		current, err := loadSession(ctx, tx, code)
-		if err != nil {
-			return err
-		}
-		all, err := loadAllPredictions(ctx, tx, current)
-		if err != nil {
-			return err
-		}
-		copies := make(map[int64]domain.Predictions, len(all))
-		for id, p := range all {
-			copies[id] = copyPredictions(p)
-		}
-		next, nextAll, err := change(copyPersons(current), copies)
-		if err != nil {
-			return err
-		}
-		if err := writeSession(ctx, tx, current, next); err != nil {
-			return err
-		}
-		for _, p := range next.Persons {
-			if mine, ok := nextAll[p.ID]; ok && p.ID != 0 {
-				if err := writePredictions(ctx, tx, p.ID, all[p.ID], mine); err != nil {
-					return err
-				}
-			}
-		}
-		updated, err = loadSession(ctx, tx, code)
-		return err
-	})
-	return updated, err
-}
-
 func loadAllPredictions(ctx context.Context, q querier, session domain.Session) (map[int64]domain.Predictions, error) {
 	all := map[int64]domain.Predictions{}
 	for _, p := range session.Persons {

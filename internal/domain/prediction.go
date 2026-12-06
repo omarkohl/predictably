@@ -249,21 +249,3 @@ func PredictedTargets(s Session, predictorID int64, mine Predictions) int {
 	}
 	return n
 }
-
-// DiscardDrafts keeps only locked data: unlocked drafts are discarded when the
-// session ends (requirements: Scoring), so a reopen starts without them.
-func DiscardDrafts(s Session, all map[int64]Predictions) (Session, map[int64]Predictions) {
-	persons := make([]Person, len(s.Persons))
-	for i, p := range s.Persons {
-		if !p.AnswersLocked() {
-			p.Answers = map[int64]int64{}
-		}
-		persons[i] = p
-	}
-	kept := make(map[int64]Predictions, len(all))
-	for id, mine := range all {
-		kept[id] = Predictions{Values: LockedPredictions(s, mine), LockedAt: mine.LockedAt}
-	}
-	s.Persons = persons
-	return s, kept
-}

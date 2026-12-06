@@ -131,8 +131,9 @@ Follow [`PREDICTION-SLIDERS.md`](PREDICTION-SLIDERS.md). Summary of the rules:
   outcome 1 for the real answer, 0 for the others. Range 0 (perfect) to 2.
 - Personal score: mean over all scored predictions, over all questions. Lower
   is better.
-- Only **locked** data counts. Unlocked drafts are discarded when the session
-  ends.
+- Only **locked** data counts. Unlocked drafts are kept when the session ends
+  (never scored, never shown in results or to the admin) and come back if the
+  host reopens the session.
 - Predictions about a person without a locked answer are not scored. No one
   is scored on them.
 - A person without locked predictions has no score and is not ranked.

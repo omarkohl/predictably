@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/omarkohl/predictably/internal/httpapi"
 )
@@ -160,5 +161,56 @@ func TestAnEndedSessionCannotBeEdited(t *testing.T) {
 
 	if rec.Code != http.StatusConflict {
 		t.Errorf("edit: %d %q, want 409", rec.Code, rec.Body.String())
+	}
+}
+
+func TestEndingKeepsDraftsForAReopenButNeverCountsThem(t *testing.T) {
+	g := newGroup(t, "Ana", "Ben", "Cem", "Dan")
+	g.lockAnswersOf(t, 0, 1)
+	q1 := g.session.Questions[0]
+	locked := []httpapi.Prediction{{TargetID: g.id(1), QuestionID: q1.ID, OptionID: q1.Options[0].ID, Probability: "100"}}
+	if status := g.lockPredictions(t, 0, locked); status != http.StatusOK {
+		t.Fatalf("lock predictions of Ana: %d", status)
+	}
+	g.env.clock.Advance(time.Minute)
+	g.lockAnswersOf(t, 2)
+	eve := g.addPerson(t, "Eve")
+	anaAboutEve := httpapi.PredictionDraft{TargetID: eve, QuestionID: q1.ID, Values: []httpapi.OptionValue{value(q1, 1, "90")}}
+	benAboutAna := httpapi.PredictionDraft{TargetID: g.id(0), QuestionID: q1.ID, Values: []httpapi.OptionValue{value(q1, 0, "90")}}
+	for person, d := range map[int]httpapi.PredictionDraft{0: anaAboutEve, 1: benAboutAna} {
+		if status := g.draft(t, person, d); status != http.StatusOK {
+			t.Fatalf("draft of person %d: %d", person, status)
+		}
+	}
+	if status := saveAnswer(t, g.env.handler, g.session.Code, q1.ID, q1.Options[1].ID, g.phones[3]); status != http.StatusOK {
+		t.Fatalf("draft answer of Dan: %d", status)
+	}
+
+	changeState(t, g.env.handler, g.admin, g.session.Code, "ended")
+	if _, ben := g.values(t, g.id(1)); len(ben.Predictions) != 0 {
+		t.Errorf("Ben's values after the end = %+v, want no drafts", ben.Predictions)
+	}
+	if _, dan := g.values(t, g.id(3)); len(dan.Answers) != 0 {
+		t.Errorf("Dan's values after the end = %+v, want no draft answer", dan.Answers)
+	}
+	changeState(t, g.env.handler, g.admin, g.session.Code, "revealed")
+	results := decode[httpapi.Results](t, send(t, g.env.handler, http.MethodGet, "/api/sessions/"+g.session.Code+"/results", ""))
+	if got := results.Questions[0].Options[1].Count; got != 0 {
+		t.Errorf("%s counts %d answers, want Dan's draft left out", q1.Options[1].Label, got)
+	}
+	changeState(t, g.env.handler, g.admin, g.session.Code, "ended")
+	changeState(t, g.env.handler, g.admin, g.session.Code, "open")
+
+	if got := g.view(t, 0); !got.PredictionsLocked || len(got.Predictions) != 2 || !slices.Equal(got.NewTargets, []int64{eve}) {
+		t.Errorf("Ana after a reopen = %+v, new %v; want her lock, her draft about Eve, and Eve to predict", got.Predictions, got.NewTargets)
+	}
+	if got := g.view(t, 1).Predictions; len(got) != 1 || got[0].TargetID != g.id(0) {
+		t.Errorf("Ben after a reopen = %+v, want his draft back", got)
+	}
+	if got := g.view(t, 3); got.AnswersLocked || len(got.Answers) != 1 {
+		t.Errorf("Dan after a reopen = %+v, want his draft answer back", got.Answers)
+	}
+	if got := g.view(t, 2); !got.AnswersLocked {
+		t.Error("Cem's locked answers must stay")
 	}
 }

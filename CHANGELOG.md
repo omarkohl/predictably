@@ -18,6 +18,8 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **Reopen keeps drafts**: answers and predictions that were not locked are no
+  longer deleted when a session ends.
 - **Predict everyone**: participants predict every other person on the list
   right away, without waiting for them to answer; the "new persons" banner now
   shows only people the host adds later.
