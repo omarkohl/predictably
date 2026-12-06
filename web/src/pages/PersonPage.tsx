@@ -128,7 +128,7 @@ function Answers({ name, answers }: { name: string; answers: readonly PersonAnsw
       <h3 id={id} className="text-lg font-bold">
         {name}'s answers
       </h3>
-      <ul aria-labelledby={id} className="flex flex-col gap-2">
+      <ul aria-labelledby={id} className="grid grid-cols-1 gap-2 @3xl:grid-cols-2 @4xl:grid-cols-3">
         {answers.map((a) => (
           <li key={a.questionId} className="flex flex-col gap-1 rounded-xl bg-slate-50 p-3">
             <span className="text-sm break-words text-slate-600">{a.questionTitle}</span>
@@ -176,7 +176,7 @@ function Question({ name, question }: { name: string; question: QuestionPredicti
       <h4 id={id} className="font-semibold break-words">
         {question.title}
       </h4>
-      <ul aria-labelledby={id} className="flex flex-col gap-3">
+      <ul aria-labelledby={id} className="grid grid-cols-1 gap-3 @3xl:grid-cols-2 @3xl:items-start">
         {question.calls.map((c) => (
           <Call key={c.targetId} name={name} question={question.title} call={c} />
         ))}

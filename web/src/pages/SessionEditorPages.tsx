@@ -144,20 +144,22 @@ export function NewSessionPage() {
 
   return (
     <EditorFrame heading="New session">
-      <SessionForm
-        initial={initial}
-        submitLabel="Create session"
-        busyLabel="Creating…"
-        onSubmit={async (input) => {
-          try {
-            await createSession(input);
-          } catch (err) {
-            return saveFailure(admin, err);
-          }
-          await navigate("/admin");
-          return null;
-        }}
-      />
+      <div className="lg:max-w-2xl">
+        <SessionForm
+          initial={initial}
+          submitLabel="Create session"
+          busyLabel="Creating…"
+          onSubmit={async (input) => {
+            try {
+              await createSession(input);
+            } catch (err) {
+              return saveFailure(admin, err);
+            }
+            await navigate("/admin");
+            return null;
+          }}
+        />
+      </div>
     </EditorFrame>
   );
 }
@@ -244,73 +246,79 @@ export function EditSessionPage() {
       )}
       {session === null && error === null && <p className="text-slate-600">Loading…</p>}
       {session !== null && (
-        <a
-          href={`/${session.code}/screen`}
-          target="_blank"
-          rel="noreferrer"
-          className="flex h-11 items-center gap-1 self-start font-semibold text-indigo-700"
-        >
-          Beamer view<span aria-hidden="true"> ↗</span>
-        </a>
-      )}
-      {session !== null && (
-        <SessionStatePanel
-          session={session}
-          blocked={dirty}
-          onChange={async (state) => {
-            try {
-              setSession(await changeState(session.code, session.state, state));
-            } catch (err) {
-              return stateFailure(admin, err);
-            }
-            return null;
-          }}
-        />
-      )}
-      {session?.state === "revealed" && <AdminResults code={session.code} />}
-      {session !== null && session.state !== "draft" && (
-        <SessionOverview
-          code={session.code}
-          questions={session.questions}
-          overview={overview}
-          stale={stale}
-          failure={(err) =>
-            failureMessage(admin, err, "Could not load the values: the server is not reachable.")
-          }
-        />
-      )}
-      {session !== null && (
-        <SessionForm
-          key={`${session.code}-${session.state}`}
-          initial={draftFromSession(session)}
-          lock={locks[session.state] ?? "all"}
-          onDirtyChange={onDirtyChange}
-          claimed={new Set(claimed.map((p) => p.id))}
-          onRelease={async (personId) => {
-            try {
-              setSession(await releaseName(session.code, personId));
-              released(personId);
-            } catch (err) {
-              return failureMessage(
-                admin,
-                err,
-                "Could not release the name: the server is not reachable.",
-              );
-            }
-            return null;
-          }}
-          submitLabel="Save changes"
-          busyLabel="Saving…"
-          onSubmit={async (input) => {
-            try {
-              await updateSession(session.code, input);
-            } catch (err) {
-              return saveFailure(admin, err);
-            }
-            await navigate("/admin");
-            return null;
-          }}
-        />
+        <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_28rem] lg:items-start lg:gap-10">
+          <div className="flex min-w-0 flex-col gap-4">
+            <a
+              href={`/${session.code}/screen`}
+              target="_blank"
+              rel="noreferrer"
+              className="flex h-11 items-center gap-1 self-start font-semibold text-indigo-700"
+            >
+              Beamer view<span aria-hidden="true"> ↗</span>
+            </a>
+            <SessionStatePanel
+              session={session}
+              blocked={dirty}
+              onChange={async (state) => {
+                try {
+                  setSession(await changeState(session.code, session.state, state));
+                } catch (err) {
+                  return stateFailure(admin, err);
+                }
+                return null;
+              }}
+            />
+            {session.state === "revealed" && <AdminResults code={session.code} />}
+            {session.state !== "draft" && (
+              <SessionOverview
+                code={session.code}
+                questions={session.questions}
+                overview={overview}
+                stale={stale}
+                failure={(err) =>
+                  failureMessage(
+                    admin,
+                    err,
+                    "Could not load the values: the server is not reachable.",
+                  )
+                }
+              />
+            )}
+          </div>
+          <div className="min-w-0">
+            <SessionForm
+              key={`${session.code}-${session.state}`}
+              initial={draftFromSession(session)}
+              lock={locks[session.state] ?? "all"}
+              onDirtyChange={onDirtyChange}
+              claimed={new Set(claimed.map((p) => p.id))}
+              onRelease={async (personId) => {
+                try {
+                  setSession(await releaseName(session.code, personId));
+                  released(personId);
+                } catch (err) {
+                  return failureMessage(
+                    admin,
+                    err,
+                    "Could not release the name: the server is not reachable.",
+                  );
+                }
+                return null;
+              }}
+              submitLabel="Save changes"
+              busyLabel="Saving…"
+              onSubmit={async (input) => {
+                try {
+                  await updateSession(session.code, input);
+                } catch (err) {
+                  return saveFailure(admin, err);
+                }
+                await navigate("/admin");
+                return null;
+              }}
+            />
+          </div>
+        </div>
       )}
     </EditorFrame>
   );

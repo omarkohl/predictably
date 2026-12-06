@@ -70,7 +70,7 @@ export function SessionsPage() {
       <h1 className="text-3xl font-bold tracking-tight">Sessions</h1>
       <Link
         to="/admin/new"
-        className="flex h-12 items-center justify-center rounded-lg bg-indigo-600 text-lg font-semibold text-white"
+        className="flex h-12 items-center justify-center rounded-lg bg-indigo-600 text-lg font-semibold text-white md:self-start md:px-8"
       >
         New session
       </Link>
@@ -96,11 +96,11 @@ export function SessionsPage() {
         <p className="text-slate-600">No sessions yet. Create one for your next meetup.</p>
       )}
       {sessions !== null && sessions.length > 0 && (
-        <ul className="flex flex-col gap-3">
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
           {sessions.map((s) => {
             const state = stateLabel(s.state);
             return (
-              <li key={s.code} className="rounded-xl border border-slate-200 p-4">
+              <li key={s.code} className="flex flex-col rounded-xl border border-slate-200 p-4">
                 <div className="flex items-start justify-between gap-3">
                   <Link
                     to={`/admin/sessions/${s.code}`}
@@ -121,7 +121,7 @@ export function SessionsPage() {
                 <p className="text-sm text-slate-600">
                   {plural(s.questionCount, "question")} · {plural(s.personCount, "person")}
                 </p>
-                <div className="mt-3 flex gap-2">
+                <div className="mt-3 flex gap-2 md:mt-auto md:pt-3">
                   <button
                     type="button"
                     disabled={busyCode !== null}

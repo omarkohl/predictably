@@ -16,18 +16,24 @@ export function ParticipantFrame({
   title,
   session,
   drafts,
+  wide = false,
   children,
 }: {
   title: string;
   session?: ParticipantSession;
   drafts?: Drafts;
+  wide?: boolean;
   children: ReactNode;
 }) {
   const onLeft = use(LeftContext);
   const [leaving, setLeaving] = useState(false);
   const me = session?.persons.find((p) => p.id === session.meId);
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-4 py-8 text-slate-900">
+    <main
+      className={`@container mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-4 py-8 text-slate-900 ${
+        wide ? "lg:max-w-5xl" : ""
+      }`}
+    >
       <title>{`${title} · Predictably`}</title>
       <div className="flex items-baseline justify-between gap-3">
         <p className="font-bold text-indigo-600">Predictably</p>

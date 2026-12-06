@@ -23,6 +23,8 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Predict everyone**: participants predict every other person on the list
   right away, without waiting for them to answer; the "new persons" banner now
   shows only people the host adds later.
+- **Desktop layout**: on a laptop the admin pages and the results use the full
+  width, with the session editor beside the state and overview.
 
 ## [0.1.0] - 2026-11-28
 

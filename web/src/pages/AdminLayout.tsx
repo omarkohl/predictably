@@ -82,7 +82,7 @@ function AdminFrame({ onLoggedOut }: { onLoggedOut: () => void }) {
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-md flex-col text-slate-900">
+    <div className="mx-auto flex min-h-dvh max-w-md flex-col text-slate-900 md:max-w-3xl lg:max-w-6xl">
       <header className="flex items-center justify-between border-b border-slate-200 px-4 py-2">
         <span className="font-bold text-indigo-600">Predictably</span>
         <button

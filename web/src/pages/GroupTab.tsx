@@ -5,16 +5,18 @@ import { extremes, names, rankingRows, score } from "../domain/results";
 
 export function GroupTab({ results, meId }: { results: Results; meId?: number | undefined }) {
   return (
-    <>
-      <Ranking results={results} meId={meId} />
-      <Predictability ranked={results.predictability} />
-      <section aria-label="Answers" className="flex flex-col gap-4">
+    <div className="grid grid-cols-1 gap-5 @3xl:grid-cols-2 @3xl:items-start @3xl:gap-10">
+      <div className="flex min-w-0 flex-col gap-5">
+        <Ranking results={results} meId={meId} />
+        <Predictability ranked={results.predictability} />
+      </div>
+      <section aria-label="Answers" className="flex min-w-0 flex-col gap-4">
         <h2 className="text-lg font-bold">How the group answered</h2>
         {results.questions.map((q) => (
           <Answers key={q.questionId} question={q} />
         ))}
       </section>
-    </>
+    </div>
   );
 }
 

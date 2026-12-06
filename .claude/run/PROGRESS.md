@@ -1,6 +1,6 @@
 # Progress (older entries: jj history)
 
-Next: step 23 (desktop layout). Step 16 waits for the v0.1.0 tag.
+Next: step 24 (collapse read-only editor). Step 16 waits for the v0.1.0 tag.
 
 ## Facts for later steps
 
@@ -54,6 +54,11 @@ Next: step 23 (desktop layout). Step 16 waits for the v0.1.0 tag.
   `domain.Score` (`internal/domain`, `big.Rat`): Brier per prediction, mean per person, missing
   = uniform, reference = mean over questions of (k-1)/k, ties share a rank, predictability =
   mean score others got on a person; only locked data (`domain.LockedPredictions`).
+
+- Desktop (step 23): admin shell `md:max-w-3xl lg:max-w-6xl`; session page from `lg` is a grid
+  (left: beamer link, state, results, overview; right: editor, 28rem). Results use container
+  queries (`@container` on ParticipantFrame), so Group/People/person grids spread out only on
+  the wide participant page; admin results stay one column. Join, answer, predict keep `max-w-md`.
 
 ## Questions (owner)
 
