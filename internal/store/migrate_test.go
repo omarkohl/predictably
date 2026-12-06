@@ -2,6 +2,7 @@ package store
 
 import (
 	"database/sql"
+	"io/fs"
 	"path/filepath"
 	"testing"
 	"testing/fstest"
@@ -133,5 +134,45 @@ func TestMigrateRejectsBadlyNumberedFiles(t *testing.T) {
 				t.Errorf("user_version = %d, want 0", got)
 			}
 		})
+	}
+}
+
+func TestPersonsFromBeforeTheAddedTimeCountAsAddedWithTheSession(t *testing.T) {
+	db := openRaw(t)
+	all, err := fs.Sub(migrations, "migrations")
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := fstest.MapFS{}
+	for _, name := range []string{"0001_init.sql", "0002_sessions.sql", "0003_claims.sql", "0004_answers.sql", "0005_predictions.sql"} {
+		data, err := fs.ReadFile(all, name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		before[name] = &fstest.MapFile{Data: data}
+	}
+	if err := migrate(t.Context(), db, before); err != nil {
+		t.Fatal(err)
+	}
+	for _, stmt := range []string{
+		"INSERT INTO session_code (code) VALUES ('abcde')",
+		"INSERT INTO session (id, code, title, state, created_at) VALUES (1, 'abcde', 'T', 'open', 42)",
+		"INSERT INTO person (session_id, position, name) VALUES (1, 0, 'Ana')",
+	} {
+		if _, err := db.ExecContext(t.Context(), stmt); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if err := migrate(t.Context(), db, all); err != nil {
+		t.Fatal(err)
+	}
+
+	var added int64
+	if err := db.QueryRowContext(t.Context(), "SELECT added_at FROM person").Scan(&added); err != nil {
+		t.Fatal(err)
+	}
+	if added != 42 {
+		t.Errorf("added_at = %d, want 42 (the session's creation time)", added)
 	}
 }

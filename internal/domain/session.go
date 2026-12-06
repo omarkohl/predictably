@@ -50,6 +50,7 @@ type Person struct {
 	Answers         map[int64]int64
 	AnswersLockedAt time.Time
 	OrderSeed       []byte
+	AddedAt         time.Time
 	// Read only: the store writes it with the predictions, never with the session.
 	PredictionsLockedAt time.Time
 }
@@ -219,7 +220,7 @@ func checkText(text string, limit int, missing, subject string) error {
 
 // Edit applies input to current. Items with an ID keep their identity, so
 // later data (answers, claims) stays attached; items without one are new.
-func Edit(current, input Session) (Session, error) {
+func Edit(current, input Session, now time.Time) (Session, error) {
 	switch current.State {
 	case StateDraft:
 	case StateOpen:
@@ -264,6 +265,9 @@ func Edit(current, input Session) (Session, error) {
 		}
 		delete(existing, p.ID)
 		old.ID, old.Name = p.ID, p.Name
+		if !known {
+			old.AddedAt = now
+		}
 		persons[i] = old
 	}
 	input.Persons = persons
@@ -325,7 +329,7 @@ func Duplicate(s Session, now time.Time) Session {
 	}
 	persons := make([]Person, len(s.Persons))
 	for i, p := range s.Persons {
-		persons[i] = Person{Name: p.Name}
+		persons[i] = Person{Name: p.Name, AddedAt: now}
 	}
 	return Session{
 		Title:     strings.TrimSpace(string(title)) + duplicateTitleEnd,

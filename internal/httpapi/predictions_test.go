@@ -69,7 +69,19 @@ func value(q httpapi.Question, option int, p string) httpapi.OptionValue {
 	return httpapi.OptionValue{OptionID: q.Options[option].ID, Probability: p}
 }
 
-func TestThePersonsToPredictAreTheOthersWithLockedAnswersInAStableOrder(t *testing.T) {
+func (g group) addPerson(t *testing.T, name string) int64 {
+	t.Helper()
+	edit := openInput(getSession(t, g.env.handler, g.admin, g.session.Code))
+	edit.Persons = append(edit.Persons, httpapi.PersonInput{Name: name})
+	rec := sendJSON(t, g.env.handler, http.MethodPut, "/api/admin/sessions/"+g.session.Code, edit, g.admin)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("add %s: %d %q", name, rec.Code, rec.Body.String())
+	}
+	got := decode[httpapi.Session](t, rec)
+	return got.Persons[len(got.Persons)-1].ID
+}
+
+func TestThePersonsToPredictAreAllOthersInAStableOrder(t *testing.T) {
 	g := newGroup(t, "Ana", "Ben", "Cem", "Dan", "Eve", "Fay")
 	if got := g.view(t, 0); len(got.Targets) != 0 {
 		t.Errorf("targets before the own answers are locked = %v, want none", got.Targets)
@@ -80,19 +92,16 @@ func TestThePersonsToPredictAreTheOthersWithLockedAnswersInAStableOrder(t *testi
 	for p := range 5 {
 		got := g.view(t, p)
 		want := []int64{}
-		for o := range 5 {
+		for o := range 6 {
 			if o != p {
 				want = append(want, g.id(o))
 			}
 		}
 		if !sameMembers(got.Targets, want) {
-			t.Fatalf("person %d predicts %v, want the others with locked answers %v", p, got.Targets, want)
+			t.Fatalf("person %d predicts %v, want all others %v, Fay without answers too", p, got.Targets, want)
 		}
 		if again := g.view(t, p); !slices.Equal(again.Targets, got.Targets) {
 			t.Errorf("person %d: order changed on reload: %v, then %v", p, got.Targets, again.Targets)
-		}
-		if got.NotAnswered != 1 {
-			t.Errorf("person %d: notAnswered = %d, want 1 (Fay)", p, got.NotAnswered)
 		}
 		orders[relativeOrder(got.Targets)] = true
 	}
@@ -103,8 +112,12 @@ func TestThePersonsToPredictAreTheOthersWithLockedAnswersInAStableOrder(t *testi
 	g.env.clock.Advance(time.Minute)
 	before := g.view(t, 0).Targets
 	g.lockAnswersOf(t, 5)
-	if got := g.view(t, 0).Targets; !slices.Equal(got, append(slices.Clone(before), g.id(5))) {
-		t.Errorf("after Fay locks late: %v, want %v with Fay at the end", got, before)
+	if got := g.view(t, 0).Targets; !slices.Equal(got, before) {
+		t.Errorf("after Fay locks late: %v, want the order unchanged %v", got, before)
+	}
+	gus := g.addPerson(t, "Gus")
+	if got := g.view(t, 0).Targets; !slices.Equal(got, append(slices.Clone(before), gus)) {
+		t.Errorf("after the admin adds Gus: %v, want %v with Gus at the end", got, before)
 	}
 }
 
@@ -183,7 +196,7 @@ func TestAPredictionDraftIsRefusedWhenItBreaksTheRules(t *testing.T) {
 	}{
 		{"before the own answers are locked", 2, ok, http.StatusConflict},
 		{"about oneself", 0, httpapi.PredictionDraft{TargetID: g.id(0), QuestionID: q1.ID}, http.StatusBadRequest},
-		{"about a person without locked answers", 0, httpapi.PredictionDraft{TargetID: g.id(2), QuestionID: q1.ID}, http.StatusBadRequest},
+		{"about a person of another session", 0, httpapi.PredictionDraft{TargetID: 9999, QuestionID: q1.ID}, http.StatusBadRequest},
 		{"with an option of another question", 0, httpapi.PredictionDraft{
 			TargetID: g.id(1), QuestionID: q1.ID, Values: []httpapi.OptionValue{value(q2, 0, "10")},
 		}, http.StatusBadRequest},
@@ -277,7 +290,7 @@ func TestAnEditByTheAdminKeepsPredictions(t *testing.T) {
 }
 
 func TestAPredictionLockWithNoOneToPredictStaysLocked(t *testing.T) {
-	g := newGroup(t, "Ana", "Ben")
+	g := newGroup(t, "Ana")
 	g.lockAnswersOf(t, 0)
 
 	if status := g.lockPredictions(t, 0, nil); status != http.StatusOK {
@@ -315,58 +328,61 @@ func TestEveryoneSeesWhoAnsweredAndPredictedButNoValues(t *testing.T) {
 	}
 }
 
-func TestAfterTheLockOnlyPersonsWhoAnsweredLaterCanBeAdded(t *testing.T) {
-	g := newGroup(t, "Ana", "Ben", "Cem", "Dan")
+func TestAfterTheLockOnlyPersonsTheAdminAddedLaterCanBeAdded(t *testing.T) {
+	g := newGroup(t, "Ana", "Ben", "Cem")
 	g.lockAnswersOf(t, 0, 1)
 	q1 := g.session.Questions[0]
-	ben, cem, dan := g.id(1), g.id(2), g.id(3)
+	ben, cem := g.id(1), g.id(2)
 	p := func(target int64, option int, v string) httpapi.Prediction {
 		return httpapi.Prediction{TargetID: target, QuestionID: q1.ID, OptionID: q1.Options[option].ID, Probability: v}
 	}
-	first := []httpapi.Prediction{p(ben, 0, "70"), p(ben, 1, "30")}
+	first := []httpapi.Prediction{p(ben, 0, "70"), p(ben, 1, "30"), p(cem, 0, "20"), p(cem, 1, "80")}
 	if status := g.lockPredictions(t, 0, first); status != http.StatusOK {
-		t.Fatalf("lock predictions: %d", status)
-	}
-	if got := g.view(t, 0).NewTargets; len(got) != 0 {
-		t.Errorf("new persons right after the lock = %v, want none", got)
+		t.Fatalf("lock predictions about Ben and Cem, who has not answered: %d", status)
 	}
 
 	g.env.clock.Advance(time.Minute)
 	g.lockAnswersOf(t, 2)
-	if got := g.view(t, 0).NewTargets; !slices.Equal(got, []int64{cem}) {
-		t.Fatalf("new persons after Cem answered = %v, want [Cem]", got)
+	if got := g.view(t, 0).NewTargets; len(got) != 0 {
+		t.Errorf("new persons after Cem answered = %v, want none", got)
+	}
+	g.env.clock.Advance(time.Minute)
+	dan := g.addPerson(t, "Dan")
+	if got := g.view(t, 0).NewTargets; !slices.Equal(got, []int64{dan}) {
+		t.Fatalf("new persons after the admin added Dan = %v, want [Dan]", got)
 	}
 	if status := g.draft(t, 0, httpapi.PredictionDraft{TargetID: ben, QuestionID: q1.ID}); status != http.StatusConflict {
 		t.Errorf("draft about Ben, locked before: %d, want 409", status)
 	}
 	if status := g.draft(t, 0, httpapi.PredictionDraft{
-		TargetID: cem, QuestionID: q1.ID, Values: []httpapi.OptionValue{value(q1, 0, "60")},
+		TargetID: dan, QuestionID: q1.ID, Values: []httpapi.OptionValue{value(q1, 0, "60")},
 	}); status != http.StatusOK {
-		t.Errorf("draft about Cem, new: %d, want 200", status)
+		t.Errorf("draft about Dan, new: %d, want 200", status)
 	}
-	changed := []httpapi.Prediction{p(ben, 0, "10"), p(ben, 1, "90"), p(cem, 0, "60"), p(cem, 1, "40")}
+	changed := append([]httpapi.Prediction{p(ben, 0, "10"), p(ben, 1, "90")}, first[2:]...)
+	changed = append(changed, p(dan, 0, "60"), p(dan, 1, "40"))
 	if status := g.lockPredictions(t, 0, changed); status != http.StatusConflict {
 		t.Errorf("lock that changes Ben: %d, want 409", status)
 	}
-	added := append(slices.Clone(first), p(cem, 0, "60"), p(cem, 1, "40"))
+	added := append(slices.Clone(first), p(dan, 0, "60"), p(dan, 1, "40"))
 	if status := g.lockPredictions(t, 0, added); status != http.StatusOK {
-		t.Fatalf("lock that adds Cem: %d, want 200", status)
+		t.Fatalf("lock that adds Dan: %d, want 200", status)
 	}
 	got := g.view(t, 0)
 	if len(got.NewTargets) != 0 || !slices.Equal(sortedPredictions(got.Predictions), sortedPredictions(added)) {
-		t.Errorf("after adding Cem = %+v, want Cem locked and no new persons", got)
+		t.Errorf("after adding Dan = %+v, want Dan locked and no new persons", got)
 	}
 	if status := g.lockPredictions(t, 0, added); status != http.StatusOK {
 		t.Errorf("the same lock again (a retry): %d, want 200", status)
 	}
 
 	g.env.clock.Advance(time.Minute)
-	g.lockAnswersOf(t, 3)
+	eve := g.addPerson(t, "Eve")
 	changeState(t, g.env.handler, g.admin, g.session.Code, "ended")
 	if got := g.view(t, 0).NewTargets; len(got) != 0 {
 		t.Errorf("new persons once ended = %v, want none", got)
 	}
-	if status := g.draft(t, 0, httpapi.PredictionDraft{TargetID: dan, QuestionID: q1.ID}); status != http.StatusConflict {
-		t.Errorf("draft about Dan once ended: %d, want 409", status)
+	if status := g.draft(t, 0, httpapi.PredictionDraft{TargetID: eve, QuestionID: q1.ID}); status != http.StatusConflict {
+		t.Errorf("draft about Eve once ended: %d, want 409", status)
 	}
 }

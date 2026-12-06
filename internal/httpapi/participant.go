@@ -156,7 +156,6 @@ func participantSession(v app.ParticipantView) ParticipantSession {
 	}
 	resp.AnswersLocked = v.AnswersLocked
 	resp.Targets = v.Targets
-	resp.NotAnswered = v.NotAnswered
 	resp.PredictionsLocked = v.MyPredictions.Locked()
 	resp.NewTargets = v.NewTargets
 	resp.Predictions = predictions(v.MyPredictions.Values)

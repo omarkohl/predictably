@@ -23,8 +23,8 @@ with each other, so these details must not change by accident.
 - **Which predictions count.** Every predictor with locked predictions gets
   one prediction per target with locked answers, per question. Drafts never
   count, only the values of the predictor's lock (`domain.LockedPredictions`).
-  Missing predictions, also about targets who answered after that lock, are a
-  uniform guess. So predicting nothing cannot beat the reference.
+  Missing predictions, also about targets the admin added after that lock, are
+  a uniform guess. So predicting nothing cannot beat the reference.
 - **Personal score:** the mean Brier over all these predictions. A person
   without locked predictions, or with no target to predict, has no score and
   is listed as unranked.

@@ -3,6 +3,7 @@ package domain_test
 import (
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/omarkohl/predictably/internal/domain"
 )
@@ -102,7 +103,7 @@ func TestEditKeepsTheClaims(t *testing.T) {
 	input := openWithPersons()
 	input.Persons = []domain.Person{{ID: 31, Name: "Anna"}, {ID: 32, Name: "Ben"}, {Name: "Cleo"}}
 
-	got, err := domain.Edit(claimed, input)
+	got, err := domain.Edit(claimed, input, time.Time{})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -139,7 +139,7 @@ func TestEditKeepsTheIdentityAndTakesTheNewContent(t *testing.T) {
 		Persons: []domain.Person{{Name: "Ben"}, {ID: 31, Name: "Ana"}},
 	}
 
-	got, err := domain.Edit(current, input)
+	got, err := domain.Edit(current, input, time.Time{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -171,7 +171,7 @@ func TestEditRefusesIDsThatAreNotPartOfTheSession(t *testing.T) {
 			input := storedSession()
 			tt.change(&input)
 
-			_, err := domain.Edit(storedSession(), input)
+			_, err := domain.Edit(storedSession(), input, time.Time{})
 
 			var invalid domain.InvalidError
 			if !errors.As(err, &invalid) || err.Error() != "This session was changed elsewhere. Reload the page." {
@@ -186,7 +186,7 @@ func TestEditRefusesASessionThatHasEnded(t *testing.T) {
 		current := storedSession()
 		current.State = state
 
-		if _, err := domain.Edit(current, storedSession()); !errors.Is(err, domain.ErrNotEditable) {
+		if _, err := domain.Edit(current, storedSession(), time.Time{}); !errors.Is(err, domain.ErrNotEditable) {
 			t.Errorf("%s: got %v, want ErrNotEditable", state, err)
 		}
 	}
@@ -206,7 +206,8 @@ func TestEditOfAnOpenSessionTakesTextFixesAndPersonChanges(t *testing.T) {
 	input.Questions[1].Options[1].Label = "D fixed"
 	input.Persons = []domain.Person{{ID: 31, Name: "Anna"}, {Name: "Late Ben"}}
 
-	got, err := domain.Edit(openSession(), input)
+	now := time.Date(2026, 11, 28, 21, 0, 0, 0, time.UTC)
+	got, err := domain.Edit(openSession(), input, now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -218,13 +219,16 @@ func TestEditOfAnOpenSessionTakesTextFixesAndPersonChanges(t *testing.T) {
 	if len(got.Persons) != 2 || got.Persons[0].Name != "Anna" || got.Persons[1].Name != "Late Ben" {
 		t.Errorf("persons = %+v", got.Persons)
 	}
+	if !got.Persons[0].AddedAt.IsZero() || !got.Persons[1].AddedAt.Equal(now) {
+		t.Errorf("added at %v and %v, want Ana unchanged and Late Ben now", got.Persons[0].AddedAt, got.Persons[1].AddedAt)
+	}
 }
 
 func TestEditOfAnOpenSessionDeletesAPerson(t *testing.T) {
 	input := openSession()
 	input.Persons = nil
 
-	got, err := domain.Edit(openSession(), input)
+	got, err := domain.Edit(openSession(), input, time.Time{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -260,7 +264,7 @@ func TestEditOfAnOpenSessionRefusesStructuralChanges(t *testing.T) {
 			input := openSession()
 			tt.change(&input)
 
-			_, err := domain.Edit(openSession(), input)
+			_, err := domain.Edit(openSession(), input, time.Time{})
 
 			var invalid domain.InvalidError
 			if !errors.As(err, &invalid) || !strings.Contains(err.Error(), "Duplicate the session") {
@@ -340,7 +344,7 @@ func TestDuplicateCopiesTheContentAsANewDraft(t *testing.T) {
 			}
 		}
 	}
-	if got.Persons[0].ID != 0 {
+	if got.Persons[0].ID != 0 || !got.Persons[0].AddedAt.Equal(now) {
 		t.Errorf("copied a person ID: %+v", got.Persons)
 	}
 	got.Questions[0].Options[0].Label = "changed"

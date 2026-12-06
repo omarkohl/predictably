@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { answerAndLock, createTwoQuestionSession, logInAsAdmin } from "./helpers";
 
-test("a participant predicts person by person, keeps drafts through a reload, and locks", async ({
+test("a participant predicts everyone else person by person, keeps drafts through a reload, and locks", async ({
   page,
   browser,
 }) => {
@@ -11,10 +11,8 @@ test("a participant predicts person by person, keeps drafts through a reload, an
     "Ana",
     "Ben",
     "Cy",
-    "Dee",
   ]);
   await answerAndLock(browser, code, "Ben");
-  await answerAndLock(browser, code, "Cy");
   const ana = await answerAndLock(browser, code, "Ana");
 
   const persons = ana.getByRole("navigation", { name: "Persons" }).getByRole("button");
@@ -64,9 +62,6 @@ test("a participant predicts person by person, keeps drafts through a reload, an
 
   await ana.getByRole("button", { name: "I'm tired, lock now (1 left at default)" }).click();
   const dialog = ana.getByRole("dialog", { name: "Lock your predictions?" });
-  await expect(dialog).toContainText(
-    "1 person did not answer yet. Your predictions about them will be missing.",
-  );
   await dialog.getByRole("button", { name: "Yes, lock my predictions" }).click();
   await expect(ana.getByRole("heading", { name: "Waiting for the reveal" })).toBeVisible();
   await ana.reload();

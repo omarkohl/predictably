@@ -71,20 +71,18 @@ is used for many groups, sessions, and questions.
    - Footer: "Back", "Next: <name>" (on the last person: "Next question", then
      "Lock predictions"), and "I'm tired, lock now (N left at default)".
    - "Next" is disabled while the total is not 100%.
-   - Only persons with a locked answer appear. Own name is excluded.
-   - Order: random per predictor, stable across reloads. Persons who lock their
-     answer later are added at the end.
+   - All persons on the list appear, also those who did not answer yet. Own
+     name is excluded.
+   - Order: random per predictor, stable across reloads. Persons the admin
+     adds after the predictor locked their answers are added at the end.
    - Default: uniform distribution.
    - Drafts are saved on the server (debounced, about 1 s), so a reload does
      not lose data.
    - Lock at any time. The predictor can stop early when tired; they are then
      marked as done, with a hint.
-   - If some persons did not lock their answer yet, locking shows a warning:
-     "5 persons did not answer yet. Your predictions about them will be
-     missing." Recommended action: wait.
 6. **After own lock:** a waiting screen shows "Waiting for the reveal" and the
    names with the two checks (same data as the beamer view, polling).
-   If new persons become available, a banner shows "2 new
+   If the admin adds persons after the predictor locked, a banner shows "2 new
    persons to predict". The predictor can add predictions only for the new
    persons. Locked predictions stay locked. This stops when the session is
    Ended.
@@ -118,11 +116,12 @@ Follow [`PREDICTION-SLIDERS.md`](PREDICTION-SLIDERS.md). Summary of the rules:
   is better.
 - Only **locked** data counts. Unlocked drafts are discarded when the session
   ends.
-- A person without a locked answer is not a prediction target. No one is
-  scored on them.
+- Predictions about a person without a locked answer are not scored. No one
+  is scored on them.
 - A person without locked predictions has no score and is not ranked.
-- A missing prediction about an available target counts as **uniform**. This
-  includes targets who locked their answer after the predictor locked.
+- A missing prediction about a target with a locked answer counts as
+  **uniform**. This includes targets the admin added after the predictor
+  locked.
 - Reference line: the score of a uniform guess (for example 0.5 for 2 options).
 - "Most predictable person": the mean score that others got on predictions
   about that person.
@@ -175,7 +174,7 @@ admin. Three tabs (prototype B, see [Prototypes](#prototypes)):
   can add predictions for them via the "new persons" banner; else uniform
   applies. To keep a latecomer out of scoring, the admin does not add them.
 - Person changes phone or clears cookies: admin releases the name.
-- Person never answers: not a prediction target; not scored on.
+- Person never answers: others can predict them, but no one is scored on them.
 - Person answers but never locks predictions: not ranked; others are still
   scored on predictions about them.
 - Admin ends the session while some persons are not done: only locked data

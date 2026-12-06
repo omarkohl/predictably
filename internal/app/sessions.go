@@ -41,6 +41,9 @@ func (a *App) CreateSession(ctx context.Context, token string, input domain.Sess
 		return domain.Session{}, fmt.Errorf("create session: %w", err)
 	}
 	s.ID, s.State, s.CreatedAt = 0, domain.StateDraft, a.clock.Now()
+	for i := range s.Persons {
+		s.Persons[i].AddedAt = s.CreatedAt
+	}
 	return a.insertWithNewCode(ctx, s)
 }
 
@@ -49,7 +52,7 @@ func (a *App) UpdateSession(ctx context.Context, token, code string, input domai
 		return domain.Session{}, err
 	}
 	s, err := a.store.UpdateSession(ctx, code, func(current domain.Session) (domain.Session, error) {
-		return domain.Edit(current, input)
+		return domain.Edit(current, input, a.clock.Now())
 	})
 	if err != nil {
 		return domain.Session{}, fmt.Errorf("update session %s: %w", code, err)

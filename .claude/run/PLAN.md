@@ -17,12 +17,8 @@ Rules for every step:
 
 ## Steps
 
-- [x] 14 `make dev` seed data. 15 ADR 0004 scoring rules.
-- [ ] 17 **Predict everyone**: targets are all persons except self (the predictor still locks own
-  answers first). No "did not answer yet" warning at lock. Order: random per predictor; persons
-  the admin adds after the predictor locked answers go at the end. "New persons" banner = persons
-  added after the predictor locked predictions. Scoring unchanged: predictions about a person
-  without a locked answer are not scored. Update requirements (participant step 5, 6, edge cases).
+- [x] 14 `make dev` seed data. 15 ADR 0004 scoring rules. 17 Predict everyone (targets = all
+  others; persons get an added-at time).
 - [ ] 18 **Personal code**: at the first claim of a name the app creates a 4-digit code (injected
   `Random`) and shows it once prominently ("Remember it to continue on another phone") and later
   in a small "You are X · code 1234" line. A name that has a code can only be claimed with it,

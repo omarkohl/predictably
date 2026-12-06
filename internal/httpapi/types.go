@@ -101,7 +101,6 @@ type ParticipantSession struct {
 	// Targets are the persons to predict, in this participant's order; empty
 	// until the own answers are locked.
 	Targets           []int64      `json:"targets"`
-	NotAnswered       int          `json:"notAnswered"`
 	Predictions       []Prediction `json:"predictions"`
 	PredictionsLocked bool         `json:"predictionsLocked"`
 	NewTargets        []int64      `json:"newTargets"`
