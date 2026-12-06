@@ -116,7 +116,7 @@ function EditorFrame({
   children: ReactNode;
 }) {
   return (
-    <main className="flex flex-col gap-4 px-4 pt-2">
+    <main className="flex flex-col gap-4 px-4 pt-2 pb-8">
       <title>{`${heading} · Predictably`}</title>
       <Link
         to="/admin"
