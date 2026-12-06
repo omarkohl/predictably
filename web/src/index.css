@@ -1,5 +1,15 @@
 @import "tailwindcss";
 
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary,
+  label:has(> input:not(:disabled)),
+  select {
+    cursor: pointer;
+  }
+}
+
 /* Vertical swipes over a slider scroll the page; only horizontal drags move it. */
 .prediction-slider {
   width: 100%;
