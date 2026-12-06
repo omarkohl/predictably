@@ -31,6 +31,8 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   width, with the session editor beside the state and overview.
 - **Shorter session page after the end**: the read-only questions and persons
   are folded away behind "Show questions and persons".
+- **Pointer on everything clickable**: the mouse pointer now changes on every
+  button, not only on links.
 - **Trash icon for delete**: the buttons that remove a person, question or
   option show a trash can instead of an X.
 - **Type right away**: the session code field on the home page and the admin
