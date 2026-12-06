@@ -9,7 +9,7 @@ E2E_PORT ?= 18080
 
 .PHONY: help install dev build build-web build-go format format-check lint typecheck generate \
 	generate-check test test-e2e test-e2e-docker e2e-browser docker vulncheck audit linkcheck \
-	release-notes precommit
+	release-notes precommit clean
 
 help: ## Show this help
 	@awk -F ':.*## ' '/^[a-zA-Z0-9_-]+:.*## / { printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -119,3 +119,7 @@ release-notes: ## Print the changelog section for VERSION
 		CHANGELOG.md
 
 precommit: format lint typecheck generate-check test test-e2e ## Run all checks required before a commit
+
+# Keeps web/node_modules: reinstalling it is slow and it is not build output.
+clean: ## Remove build output, test reports and the dev database
+	rm -rf bin data internal/webui/dist/app web/test-results web/playwright-report
