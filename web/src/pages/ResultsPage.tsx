@@ -32,7 +32,7 @@ export function ResultsPage({ session }: { session: ParticipantSession }) {
     [session.code],
   );
   return (
-    <ParticipantFrame title={`Results · ${session.title}`} wide>
+    <ParticipantFrame title={`Results · ${session.title}`} width="wide">
       <p className="-mt-2 break-words text-slate-600">{session.title}</p>
       <ResultsTabs
         loadResults={loadResults}

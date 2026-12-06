@@ -183,7 +183,7 @@ export function PredictionStep({
   };
 
   return (
-    <ParticipantFrame title={session.title} session={session} drafts={drafts}>
+    <ParticipantFrame title={session.title} session={session} drafts={drafts} width="medium">
       <header className="flex flex-col gap-3">
         {onLeave !== undefined && (
           <button

@@ -105,43 +105,49 @@ export function AnswerStep({
   };
 
   return (
-    <ParticipantFrame title={session.title} session={session} drafts={drafts}>
+    <ParticipantFrame title={session.title} session={session} drafts={drafts} width="wide">
       <p className="break-words text-slate-600">{session.title}</p>
       <h1 className="text-3xl font-bold tracking-tight">Your answers</h1>
       <p className="text-slate-700">
         Hi {me.name}! Pick one answer per question. You can change them until you lock them.
       </p>
-      {session.questions.map((q) => (
-        <fieldset key={q.id} className="flex flex-col gap-3 rounded-2xl bg-slate-50 p-4">
-          <legend className="float-left w-full text-xl font-bold break-words">{q.title}</legend>
-          {q.description !== "" && (
-            <details className="rounded-lg bg-white px-3 text-slate-700">
-              <summary className="cursor-pointer py-3 font-medium text-indigo-700">Details</summary>
-              <div className="pb-3">
-                <Markdown text={q.description} />
-              </div>
-            </details>
-          )}
-          {q.options.map((o) => (
-            <label
-              key={o.id}
-              className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border-2 border-slate-200 bg-white px-4 py-3 text-lg font-medium has-checked:border-indigo-600 has-checked:bg-indigo-50"
-            >
-              <input
-                type="radio"
-                name={`question-${String(q.id)}`}
-                checked={choices[q.id] === o.id}
-                onChange={() => {
-                  choose(q.id, o.id);
-                }}
-                className="size-5 shrink-0 accent-indigo-600"
-              />
-              <span className="break-words">{o.label}</span>
-            </label>
-          ))}
-        </fieldset>
-      ))}
-      <div className="sticky bottom-0 -mx-4 mt-auto flex flex-col gap-2 border-t border-slate-200 bg-white px-4 pt-3 pb-4">
+      <div
+        className={`flex flex-col gap-4 ${session.questions.length > 1 ? "lg:grid lg:grid-cols-2 lg:items-start" : "lg:max-w-2xl"}`}
+      >
+        {session.questions.map((q) => (
+          <fieldset key={q.id} className="flex flex-col gap-3 rounded-2xl bg-slate-50 p-4">
+            <legend className="float-left w-full text-xl font-bold break-words">{q.title}</legend>
+            {q.description !== "" && (
+              <details className="rounded-lg bg-white px-3 text-slate-700">
+                <summary className="cursor-pointer py-3 font-medium text-indigo-700">
+                  Details
+                </summary>
+                <div className="pb-3">
+                  <Markdown text={q.description} />
+                </div>
+              </details>
+            )}
+            {q.options.map((o) => (
+              <label
+                key={o.id}
+                className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border-2 border-slate-200 bg-white px-4 py-3 text-lg font-medium has-checked:border-indigo-600 has-checked:bg-indigo-50"
+              >
+                <input
+                  type="radio"
+                  name={`question-${String(q.id)}`}
+                  checked={choices[q.id] === o.id}
+                  onChange={() => {
+                    choose(q.id, o.id);
+                  }}
+                  className="size-5 shrink-0 accent-indigo-600"
+                />
+                <span className="break-words">{o.label}</span>
+              </label>
+            ))}
+          </fieldset>
+        ))}
+      </div>
+      <div className="sticky bottom-0 -mx-4 mt-auto flex flex-col gap-2 border-t border-slate-200 bg-white px-4 pt-3 pb-4 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
         <p
           aria-live="polite"
           className={status === "offline" ? "text-amber-800" : "text-slate-600"}
@@ -157,7 +163,7 @@ export function AnswerStep({
             setError(null);
             setConfirming(true);
           }}
-          className="h-14 rounded-xl bg-indigo-600 text-lg font-semibold text-white disabled:bg-slate-300 disabled:text-slate-600"
+          className="h-14 rounded-xl bg-indigo-600 text-lg font-semibold text-white disabled:bg-slate-300 disabled:text-slate-600 lg:w-72"
         >
           Lock answers
         </button>

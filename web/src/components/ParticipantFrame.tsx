@@ -5,6 +5,8 @@ import type { ParticipantSession } from "../api/types.gen";
 import type { SyncStatus } from "../domain/draftSync";
 import { ConfirmDialog } from "./ConfirmDialog";
 
+const widths = { phone: "", medium: "lg:max-w-3xl", wide: "lg:max-w-5xl" } as const;
+
 export const LeftContext = createContext<(() => void) | null>(null);
 
 interface Drafts {
@@ -16,13 +18,13 @@ export function ParticipantFrame({
   title,
   session,
   drafts,
-  wide = false,
+  width = "phone",
   children,
 }: {
   title: string;
   session?: ParticipantSession;
   drafts?: Drafts;
-  wide?: boolean;
+  width?: keyof typeof widths;
   children: ReactNode;
 }) {
   const onLeft = use(LeftContext);
@@ -30,9 +32,7 @@ export function ParticipantFrame({
   const me = session?.persons.find((p) => p.id === session.meId);
   return (
     <main
-      className={`@container mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-4 py-8 text-slate-900 ${
-        wide ? "lg:max-w-5xl" : ""
-      }`}
+      className={`@container mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-4 py-8 text-slate-900 ${widths[width]}`}
     >
       <title>{`${title} · Predictably`}</title>
       <div className="flex items-baseline justify-between gap-3">
