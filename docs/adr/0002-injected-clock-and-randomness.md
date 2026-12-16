@@ -14,8 +14,8 @@ exact values.
 
 - `internal/app` declares the ports `Clock` (`Now`) and `Random` (`Bytes`).
 - `internal/system` implements them with the real clock (UTC) and
-  `crypto/rand`. `internal/fake` implements them deterministically for tests:
-  a settable clock and a seeded generator.
+  `crypto/rand`. `internal/fake` implements them deterministically for tests
+  and dev seed data: a settable clock and a seeded generator.
 - `cmd/predictably` is the composition root: it reads the environment, creates
   the real implementations and passes them down.
 - Lint enforces it:

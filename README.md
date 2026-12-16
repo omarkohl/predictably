@@ -133,7 +133,8 @@ than chance.
 Needs Go and Node.js 22.12 or newer.
 
 - `make dev`: API on port 8080 and the hot-reloading web app on
-  <http://localhost:5173> (admin password `dev`).
+  <http://localhost:5173> (admin password `dev`). An empty `data/` first gets
+  one example session in each state (`go run ./cmd/devseed`).
 - `make precommit`: all formatters, linters, type checks and tests.
 - `make test-e2e` uses the Playwright Chromium; to use another Chromium, set
   `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to its path.
