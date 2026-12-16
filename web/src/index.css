@@ -1,1 +1,10 @@
 @import "tailwindcss";
+
+/* Vertical swipes over a slider scroll the page; only horizontal drags move it. */
+.prediction-slider {
+  width: 100%;
+  height: 2.75rem;
+  touch-action: pan-y;
+  cursor: pointer;
+  accent-color: var(--color-indigo-600);
+}

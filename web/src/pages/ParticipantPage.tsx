@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 
 import { joinSession, RefusedError, viewSession } from "../api/client";
@@ -6,6 +6,7 @@ import type { ParticipantPerson, ParticipantSession } from "../api/types.gen";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { ParticipantFrame as Frame } from "../components/ParticipantFrame";
 import { AnswersLocked, AnswerStep } from "./AnswerStep";
+import { PredictionsLocked, PredictionStep } from "./PredictionStep";
 
 const pollMs = 3000;
 
@@ -27,8 +28,22 @@ async function fetchLoad(code: string): Promise<Load> {
 
 export function ParticipantPage() {
   const { code = "" } = useParams();
-  const [load, setLoad] = useState<Load>({ kind: "loading" });
+  const [load, setLoadNow] = useState<Load>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
+  const loads = useRef(0);
+  const setLoad = useCallback((next: Load) => {
+    loads.current += 1;
+    setLoadNow(next);
+  }, []);
+  // A poll that started before a lock answered would bring back the old step.
+  const fetchFresh = useCallback(
+    async (apply: (next: Load) => void) => {
+      const before = loads.current;
+      const next = await fetchLoad(code);
+      if (loads.current === before) apply(next);
+    },
+    [code],
+  );
 
   useEffect(() => {
     let current = true;
@@ -38,27 +53,27 @@ export function ParticipantPage() {
     return () => {
       current = false;
     };
-  }, [code, attempt]);
+  }, [code, attempt, setLoad]);
 
   const live =
     load.kind === "ready" && (load.session.state === "draft" || load.session.state === "open");
   // After the first load, a failed poll keeps the last view: phones on patchy
   // wifi would otherwise lose an open dialog.
   const refreshQuietly = useCallback(() => {
-    void fetchLoad(code).then((next) => {
+    void fetchFresh((next) => {
       if (next.kind !== "failed") setLoad(next);
     });
-  }, [code]);
+  }, [fetchFresh, setLoad]);
 
-  // A refused draft means the answers got locked elsewhere, the session ended
+  // A refused draft means the step got locked elsewhere, the session ended
   // or the name was released: start over from the server's view.
-  const [answerRound, setAnswerRound] = useState(0);
-  const reloadAnswers = useCallback(() => {
-    void fetchLoad(code).then((next) => {
+  const [draftRound, setDraftRound] = useState(0);
+  const reloadDrafts = useCallback(() => {
+    void fetchFresh((next) => {
       if (next.kind !== "failed") setLoad(next);
-      setAnswerRound((n) => n + 1);
+      setDraftRound((n) => n + 1);
     });
-  }, [code]);
+  }, [fetchFresh, setLoad]);
 
   useEffect(() => {
     if (!live) return;
@@ -126,18 +141,30 @@ export function ParticipantPage() {
     );
   }
   if (me !== undefined && session.state === "open") {
-    return session.answersLocked ? (
-      <AnswersLocked session={session} />
-    ) : (
-      <AnswerStep
-        key={answerRound}
+    const onLocked = (s: ParticipantSession) => {
+      setLoad({ kind: "ready", session: s });
+    };
+    if (!session.answersLocked) {
+      return (
+        <AnswerStep
+          key={draftRound}
+          session={session}
+          me={me}
+          onLocked={onLocked}
+          onStale={refreshQuietly}
+          onDraftRefused={reloadDrafts}
+        />
+      );
+    }
+    if (session.predictionsLocked) return <PredictionsLocked session={session} />;
+    if (session.targets.length === 0) return <AnswersLocked session={session} />;
+    return (
+      <PredictionStep
+        key={draftRound}
         session={session}
-        me={me}
-        onLocked={(s) => {
-          setLoad({ kind: "ready", session: s });
-        }}
+        onLocked={onLocked}
         onStale={refreshQuietly}
-        onDraftRefused={reloadAnswers}
+        onDraftRefused={reloadDrafts}
       />
     );
   }

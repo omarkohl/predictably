@@ -11,12 +11,13 @@ interface Call {
 
 class Refused extends Error {}
 
-function setup() {
+function setup(debounced = false) {
   const calls: Call[] = [];
   const statuses: SyncStatus[] = [];
   const refused: unknown[] = [];
   const waits: (() => void)[] = [];
-  const sync = new DraftSync<string>({
+  const pauses: (() => void)[] = [];
+  const sync = new DraftSync<number, string>({
     save: (key, value) =>
       new Promise<void>((resolve, reject) => {
         calls.push({ key, value, resolve, reject });
@@ -32,8 +33,16 @@ function setup() {
       new Promise<void>((resolve) => {
         waits.push(resolve);
       }),
+    ...(debounced
+      ? {
+          debounce: () =>
+            new Promise<void>((resolve) => {
+              pauses.push(resolve);
+            }),
+        }
+      : {}),
   });
-  return { sync, calls, statuses, refused, waits };
+  return { sync, calls, statuses, refused, waits, pauses };
 }
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -123,5 +132,71 @@ describe("DraftSync", () => {
     sync.set(1, "b");
 
     expect(calls).toHaveLength(1);
+  });
+
+  it("does not hand on a refusal that arrives after stop", async () => {
+    const { sync, calls, refused } = setup();
+
+    sync.set(1, "a");
+    sync.stop();
+    calls[0]?.reject(new Refused("locked"));
+    await settle();
+
+    expect(refused).toEqual([]);
+  });
+
+  describe("with a debounce", () => {
+    it("waits for a pause and then sends only the last value", async () => {
+      const { sync, calls, pauses } = setup(true);
+
+      sync.set(1, "a");
+      sync.set(1, "b");
+      sync.set(1, "c");
+      expect(sync.status).toBe("saving");
+      expect(calls).toHaveLength(0);
+      pauses.forEach((resume) => {
+        resume();
+      });
+      await settle();
+
+      expect(calls.map((c) => c.value)).toEqual(["c"]);
+    });
+
+    it("restarts the pause on every change", async () => {
+      const { sync, calls, pauses } = setup(true);
+
+      sync.set(1, "a");
+      sync.set(1, "b");
+      pauses[0]?.();
+      await settle();
+      expect(calls).toHaveLength(0);
+      pauses[1]?.();
+      await settle();
+
+      expect(calls.map((c) => c.value)).toEqual(["b"]);
+    });
+
+    it("sends everything at once on flush", async () => {
+      const { sync, calls, pauses } = setup(true);
+
+      sync.set(1, "a");
+      sync.set(2, "b");
+      sync.flush();
+      expect(calls.map((c) => [c.key, c.value])).toEqual([
+        [1, "a"],
+        [2, "b"],
+      ]);
+      calls.forEach((c) => {
+        c.resolve();
+      });
+      await settle();
+      pauses.forEach((resume) => {
+        resume();
+      });
+      await settle();
+
+      expect(calls).toHaveLength(2);
+      expect(sync.status).toBe("saved");
+    });
   });
 });
