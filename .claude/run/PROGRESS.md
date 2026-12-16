@@ -1,6 +1,6 @@
 # Progress (older entries: jj history)
 
-Next: step 8.
+Next: step 9.
 
 ## Facts for later steps
 
@@ -118,6 +118,19 @@ Next: step 8.
   `incomplete`, `firstAtDefault`). `DraftSync<K, V>` now has `debounce` and `flush()` (flushed on
   `visibilitychange`/`pagehide`). The participant page shows `AnswersLocked` while there are no
   targets yet, and remounts the step on a refused draft (`draftRound`).
+- After the lock (8): `domain.Person.PredictionsLockedAt` is loaded with the session (read
+  only; only `writePredictions` writes it). `domain.NewTargets(s, me, mine)`: targets who
+  locked answers after `mine.LockedAt`, empty unless Open. While locked, drafts are allowed
+  only for new targets; a new lock must repeat the earlier values exactly and moves
+  `LockedAt` to now (locking all new targets, defaults as uniform). Drafts about new targets
+  sit in the same `prediction` rows as locked values: **steps 9 ("predicted 8 of 19", "Show
+  values") and 10 (scoring, results) must read predictions only through
+  `domain.LockedPredictions(s, mine)`** (all values while unlocked are drafts). View:
+  `persons[].answered/predicted`, `newTargets`. Web: `pages/WaitingScreen.tsx` (also for
+  every named person once Ended; the page polls until Revealed), `PredictionStep` props
+  `only` + `onLeave` ("Not now" waits until drafts are saved; unmount flushes, never drops
+  drafts); the lock always sends the full set over all targets. E2E helpers
+  `createTwoQuestionSession`, `answerAndLock` in `web/e2e/helpers.ts`.
 - `make dev` still has no seed data ("one session in each state"); add it once participants exist.
 
 ## Questions (owner)
@@ -185,6 +198,12 @@ Next: step 8.
   The screen resumes at the first such screen after a reload. Lock (also "I'm tired") is
   disabled while any total is not 100%; a "Fix the total for X first" button jumps there. With
   no targets yet, no lock is offered (wait). Per-person "Clear" is a quick button.
+- "Locked" is decided by timestamps from the injected clock (answer lock vs. prediction
+  lock); this assumes the server clock does not step backwards. A lock sequence number
+  would remove the assumption if it ever matters.
+- New persons after the lock: a lock retry that arrives after another person answered also
+  locks that person at default (rare; accepted). The waiting screen shows a table "Who is
+  done" with Answered/Predicted for all names, also to persons who have not answered.
 - Migration `0002_sessions.sql` was added instead of editing 0001, so dev databases migrate.
 
 ## Not done, not fixed

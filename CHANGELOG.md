@@ -25,3 +25,6 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Predicting**: after locking their answers, participants guess how each
   other person answered, one person per screen with sliders and quick buttons,
   and lock when done or tired; drafts survive reloads.
+- **Waiting for the reveal**: after locking, participants see who has answered
+  and predicted, and can still predict persons who answer later until the
+  session ends.

@@ -64,13 +64,18 @@ export function PredictionStep({
   onLocked,
   onStale,
   onDraftRefused,
+  only,
+  onLeave,
 }: {
   session: ParticipantSession;
   onLocked: (s: ParticipantSession) => void;
   onStale: () => void;
   onDraftRefused: () => void;
+  only?: number[];
+  onLeave?: () => void;
 }) {
-  const { code, questions, targets } = session;
+  const { code, questions } = session;
+  const targets = only ?? session.targets;
   const [board, setBoard] = useState<Board>(() => loadBoard(questions, session.predictions));
   const [wanted, setWanted] = useState<Screen>(() => firstAtDefault(board, questions, targets));
   const [status, setStatus] = useState<SyncStatus>("saved");
@@ -110,9 +115,13 @@ export function PredictionStep({
     return () => {
       document.removeEventListener("visibilitychange", flush);
       window.removeEventListener("pagehide", flush);
-      sync.stop();
+      flush();
     };
   }, [sync]);
+  const [leaving, setLeaving] = useState(false);
+  useEffect(() => {
+    if (leaving && status === "saved") onLeave?.();
+  }, [leaving, status, onLeave]);
 
   const names = new Map(session.persons.map((p) => [p.id, p.name]));
   const nameOf = (id: number | undefined) => names.get(id ?? 0) ?? "";
@@ -154,7 +163,7 @@ export function PredictionStep({
     setBusy(true);
     setError(null);
     try {
-      const locked = await lockPredictions(code, lockPayload(board, questions, targets));
+      const locked = await lockPredictions(code, lockPayload(board, questions, session.targets));
       sync.stop();
       onLocked(locked);
     } catch (err) {
@@ -173,6 +182,18 @@ export function PredictionStep({
   return (
     <ParticipantFrame title={session.title}>
       <header className="flex flex-col gap-3">
+        {onLeave !== undefined && (
+          <button
+            type="button"
+            onClick={() => {
+              sync.flush();
+              setLeaving(true);
+            }}
+            className="self-start font-medium text-indigo-700 underline"
+          >
+            Not now
+          </button>
+        )}
         {questions.length > 1 && (
           <nav aria-label="Questions" className="-mx-4 flex gap-2 overflow-x-auto px-4">
             {questions.map((q, i) => (
@@ -477,15 +498,5 @@ function PercentField({
       }}
       className="w-40 rounded-lg bg-transparent text-right text-5xl tabular-nums focus:bg-indigo-50 focus:outline-2 focus:outline-indigo-600"
     />
-  );
-}
-
-export function PredictionsLocked({ session }: { session: ParticipantSession }) {
-  return (
-    <ParticipantFrame title={session.title}>
-      <p className="break-words text-slate-600">{session.title}</p>
-      <h1 className="text-3xl font-bold tracking-tight">Predictions locked</h1>
-      <p className="text-slate-700">Your predictions are final. Wait for the host to reveal.</p>
-    </ParticipantFrame>
   );
 }

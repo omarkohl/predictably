@@ -63,6 +63,40 @@ func PredictionTargets(s Session, predictorID int64) []int64 {
 	return targets
 }
 
+// NewTargets answered after the predictor locked; until the session ends they
+// are the only ones the predictor can still add.
+func NewTargets(s Session, predictorID int64, mine Predictions) []int64 {
+	if s.State != StateOpen || !mine.Locked() {
+		return []int64{}
+	}
+	answered := map[int64]time.Time{}
+	for _, p := range s.Persons {
+		answered[p.ID] = p.AnswersLockedAt
+	}
+	return slices.DeleteFunc(PredictionTargets(s, predictorID), func(id int64) bool {
+		return !answered[id].After(mine.LockedAt)
+	})
+}
+
+// LockedPredictions are the values that count: drafts about persons who
+// answered after the lock sit in the same store but were never locked.
+func LockedPredictions(s Session, mine Predictions) map[PredictionKey]string {
+	locked := map[PredictionKey]string{}
+	if !mine.Locked() {
+		return locked
+	}
+	answered := map[int64]time.Time{}
+	for _, p := range s.Persons {
+		answered[p.ID] = p.AnswersLockedAt
+	}
+	for k, v := range mine.Values {
+		if at, ok := answered[k.Target]; ok && !at.After(mine.LockedAt) {
+			locked[k] = v
+		}
+	}
+	return locked
+}
+
 func NotAnswered(s Session, predictorID int64) int {
 	n := 0
 	for _, p := range s.Persons {
@@ -75,6 +109,9 @@ func NotAnswered(s Session, predictorID int64) int {
 
 func SavePredictionDraft(s Session, device string, mine Predictions, target, question int64, values map[int64]string) (Predictions, error) {
 	me, err := predictor(s, device, mine)
+	if errors.Is(err, ErrPredictionsLocked) && slices.Contains(NewTargets(s, me.ID, mine), target) {
+		err = nil
+	}
 	if err != nil {
 		return Predictions{}, err
 	}
@@ -95,18 +132,37 @@ func SavePredictionDraft(s Session, device string, mine Predictions, target, que
 	if err := checkPredictions(s, me, next, false); err != nil {
 		return Predictions{}, err
 	}
-	return Predictions{Values: next}, nil
+	return Predictions{Values: next, LockedAt: mine.LockedAt}, nil
 }
 
 // LockPredictions stores the confirmed values, so a late draft save cannot
-// change them. The same lock again succeeds, because phones retry.
+// change them. The same lock again succeeds, because phones retry. Once
+// locked, a new lock may only add the persons who answered since.
 func LockPredictions(s Session, device string, mine Predictions, values map[PredictionKey]string, now time.Time) (Predictions, error) {
 	me, err := predictor(s, device, mine)
-	if errors.Is(err, ErrPredictionsLocked) && maps.Equal(mine.Values, values) {
-		return mine, nil
+	if errors.Is(err, ErrPredictionsLocked) {
+		return addPredictions(s, me, mine, values, now)
 	}
 	if err != nil {
 		return Predictions{}, err
+	}
+	if err := checkPredictions(s, me, values, true); err != nil {
+		return Predictions{}, err
+	}
+	return Predictions{Values: maps.Clone(values), LockedAt: now}, nil
+}
+
+func addPredictions(s Session, me Person, mine Predictions, values map[PredictionKey]string, now time.Time) (Predictions, error) {
+	added := NewTargets(s, me.ID, mine)
+	settled := func(k PredictionKey, _ string) bool { return !slices.Contains(added, k.Target) }
+	before, requested := maps.Clone(mine.Values), maps.Clone(values)
+	maps.DeleteFunc(before, func(k PredictionKey, v string) bool { return !settled(k, v) })
+	maps.DeleteFunc(requested, func(k PredictionKey, v string) bool { return !settled(k, v) })
+	if !maps.Equal(before, requested) {
+		return Predictions{}, ErrPredictionsLocked
+	}
+	if len(added) == 0 {
+		return mine, nil
 	}
 	if err := checkPredictions(s, me, values, true); err != nil {
 		return Predictions{}, err

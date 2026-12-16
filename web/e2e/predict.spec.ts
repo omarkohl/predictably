@@ -1,54 +1,18 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
-import { joinWithCode, logInAsAdmin, newPhone } from "./helpers";
-
-async function createOpenSession(page: Page, title: string): Promise<string> {
-  await page.goto("/admin");
-  await page.getByRole("link", { name: "New session" }).click();
-  await page.getByLabel("Session title").fill(title);
-  const q1 = page.getByRole("group", { name: "Question 1" });
-  await q1.getByLabel("Title", { exact: true }).fill("Tea or coffee?");
-  await q1.getByLabel("Option 1", { exact: true }).fill("Tea");
-  await q1.getByLabel("Option 2", { exact: true }).fill("Coffee");
-  await page.getByRole("button", { name: "Add question" }).click();
-  const q2 = page.getByRole("group", { name: "Question 2" });
-  await q2.getByLabel("Title", { exact: true }).fill("One box or two?");
-  await q2.getByLabel("Option 1", { exact: true }).fill("One box");
-  await q2.getByLabel("Option 2", { exact: true }).fill("Two boxes");
-  for (const name of ["Ana", "Ben", "Cy", "Dee"]) {
-    await page.getByLabel("Add a person").fill(name);
-    await page.getByLabel("Add a person").press("Enter");
-  }
-  await page.getByRole("button", { name: "Create session" }).click();
-  await page.getByRole("link", { name: title, exact: true }).click();
-  await page.getByRole("button", { name: "Open session" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Open session" }).click();
-  await expect(page.getByRole("region", { name: "Session state" })).toContainText("Open");
-  const code = (await page.getByText(/^Code /).textContent()) ?? "";
-  return code.replace("Code", "").trim();
-}
-
-async function answerAndLock(browser: Browser, code: string, name: string): Promise<Page> {
-  const phone = await newPhone(browser);
-  await joinWithCode(phone, code);
-  await phone.getByRole("button", { name }).click();
-  await phone
-    .getByRole("dialog")
-    .getByRole("button", { name: `Yes, I am ${name}` })
-    .click();
-  await phone.getByRole("radio", { name: "Tea" }).check();
-  await phone.getByRole("radio", { name: "One box" }).check();
-  await phone.getByRole("button", { name: "Lock answers" }).click();
-  await phone.getByRole("dialog").getByRole("button", { name: "Yes, lock my answers" }).click();
-  return phone;
-}
+import { answerAndLock, createTwoQuestionSession, logInAsAdmin } from "./helpers";
 
 test("a participant predicts person by person, keeps drafts through a reload, and locks", async ({
   page,
   browser,
 }) => {
   await logInAsAdmin(page);
-  const code = await createOpenSession(page, `Predict night ${String(Date.now())}`);
+  const code = await createTwoQuestionSession(page, `Predict night ${String(Date.now())}`, [
+    "Ana",
+    "Ben",
+    "Cy",
+    "Dee",
+  ]);
   await answerAndLock(browser, code, "Ben");
   await answerAndLock(browser, code, "Cy");
   const ana = await answerAndLock(browser, code, "Ana");
@@ -104,7 +68,7 @@ test("a participant predicts person by person, keeps drafts through a reload, an
     "1 person did not answer yet. Your predictions about them will be missing.",
   );
   await dialog.getByRole("button", { name: "Yes, lock my predictions" }).click();
-  await expect(ana.getByRole("heading", { name: "Predictions locked" })).toBeVisible();
+  await expect(ana.getByRole("heading", { name: "Waiting for the reveal" })).toBeVisible();
   await ana.reload();
-  await expect(ana.getByRole("heading", { name: "Predictions locked" })).toBeVisible();
+  await expect(ana.getByRole("heading", { name: "Waiting for the reveal" })).toBeVisible();
 });

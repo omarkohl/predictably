@@ -104,12 +104,15 @@ type ParticipantSession struct {
 	NotAnswered       int          `json:"notAnswered"`
 	Predictions       []Prediction `json:"predictions"`
 	PredictionsLocked bool         `json:"predictionsLocked"`
+	NewTargets        []int64      `json:"newTargets"`
 }
 
 type ParticipantPerson struct {
-	ID    int64  `json:"id"`
-	Name  string `json:"name"`
-	Taken bool   `json:"taken"`
+	ID        int64  `json:"id"`
+	Name      string `json:"name"`
+	Taken     bool   `json:"taken"`
+	Answered  bool   `json:"answered"`
+	Predicted bool   `json:"predicted"`
 }
 
 type JoinRequest struct {

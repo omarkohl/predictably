@@ -18,9 +18,11 @@ const (
 )
 
 type NameStatus struct {
-	ID    int64
-	Name  string
-	Taken bool
+	ID        int64
+	Name      string
+	Taken     bool
+	Answered  bool
+	Predicted bool
 }
 
 // ParticipantView holds only what this participant may see before the
@@ -37,6 +39,7 @@ type ParticipantView struct {
 	Targets       []int64
 	NotAnswered   int
 	MyPredictions domain.Predictions
+	NewTargets    []int64
 }
 
 func (a *App) ParticipantSession(ctx context.Context, code, deviceToken string) (ParticipantView, error) {
@@ -46,9 +49,11 @@ func (a *App) ParticipantSession(ctx context.Context, code, deviceToken string) 
 	}
 	v := participantView(s, deviceID(deviceToken))
 	if v.AnswersLocked {
-		if v.MyPredictions, err = a.store.Predictions(ctx, v.MeID); err != nil {
+		mine, err := a.store.Predictions(ctx, v.MeID)
+		if err != nil {
 			return ParticipantView{}, fmt.Errorf("predictions in session %s: %w", code, err)
 		}
+		v.withPredictions(s, mine)
 	}
 	return v, nil
 }
@@ -131,21 +136,35 @@ func (a *App) updatePredictions(ctx context.Context, code, deviceToken string,
 		return ParticipantView{}, fmt.Errorf("predictions in session %s: %w", code, err)
 	}
 	v := participantView(s, device)
-	v.MyPredictions = mine
+	v.withPredictions(s, mine)
 	return v, nil
+}
+
+func (v *ParticipantView) withPredictions(s domain.Session, mine domain.Predictions) {
+	v.MyPredictions = mine
+	v.NewTargets = domain.NewTargets(s, v.MeID, mine)
+	for i := range v.Persons {
+		if v.Persons[i].ID == v.MeID {
+			v.Persons[i].Predicted = mine.Locked()
+		}
+	}
 }
 
 func participantView(s domain.Session, device string) ParticipantView {
 	v := ParticipantView{
 		Code: s.Code, Title: s.Title, State: s.State,
 		Persons: []NameStatus{}, Questions: []domain.Question{}, MyAnswers: map[int64]int64{}, Targets: []int64{},
+		NewTargets: []int64{},
 	}
 	if s.State == domain.StateDraft {
 		return v
 	}
 	v.Questions = s.Questions
 	for _, p := range s.Persons {
-		v.Persons = append(v.Persons, NameStatus{ID: p.ID, Name: p.Name, Taken: p.Device != ""})
+		v.Persons = append(v.Persons, NameStatus{
+			ID: p.ID, Name: p.Name, Taken: p.Device != "",
+			Answered: p.AnswersLocked(), Predicted: !p.PredictionsLockedAt.IsZero(),
+		})
 	}
 	if me, ok := s.PersonOf(device); ok {
 		v.MeID = me.ID
