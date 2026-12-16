@@ -33,9 +33,10 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "../bin/predictably",
+    command: process.env.E2E_SERVER_COMMAND ?? "../bin/predictably",
     url: `http://127.0.0.1:${port}/api/health`,
     reuseExistingServer: false,
+    gracefulShutdown: { signal: "SIGTERM", timeout: 10_000 },
     env: {
       ADMIN_PASSWORD: "e2e",
       PORT: port,

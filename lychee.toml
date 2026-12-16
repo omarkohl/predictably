@@ -1,0 +1,9 @@
+extensions = ["md"]
+exclude_loopback = true
+max_retries = 3
+accept = ["200..=299", "429"]
+# The private prototype canvas, and the example issue links in AGENTS.md.
+exclude = [
+  '^https://claude\.ai/',
+  '^https://github\.com/omarkohl/predictably/issues/(12|123)$',
+]

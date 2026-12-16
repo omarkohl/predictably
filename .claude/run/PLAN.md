@@ -21,12 +21,7 @@ Rules for every step:
 
 - [x] 1a Backend skeleton: Go module, layers, SQLite store with migrations, health, lint rules, ADRs 0001–0003.
 - [x] 1b Frontend skeleton: web/ (React, Vite, TS strict, Tailwind, ESLint, Prettier, Vitest, depcruise), SPA served by Go, tygo types, Playwright smoke test, make dev.
-- [ ] 1c **CI, image, release.** Multi-stage `Dockerfile` (non-root, minimal base). GitHub Actions:
-      one job per `make` target, lockfile installs, SHA-pinned actions, least-privilege permissions,
-      `govulncheck`, `npm audit --audit-level=high`, Markdown link check. Release workflow on
-      `vX.Y.Z`: multi-arch image to GHCR, E2E against the built image, GitHub release with the
-      changelog section. Dependabot (gomod, npm, docker, github-actions; daily, grouped, 7-day
-      cooldown). `CHANGELOG.md`. README: how to run with Docker.
+- [x] 1c CI (one job per make target), Dockerfile, release workflow (GHCR, E2E on the image), Dependabot, CHANGELOG, README.
 - [ ] 2 **Admin login.** Login form, constant-time password check, signed session cookie, logout.
       Authorization in `internal/app`. Invariant test: every `/api/admin/*` route refuses a request
       without the admin cookie.

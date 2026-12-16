@@ -1,0 +1,12 @@
+# Changelog
+
+All notable changes for people who run Predictably and host meetups. The format
+follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
+follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- **Docker image**: Predictably runs as one small container that keeps its data
+  in one volume; releases are published for x86 and ARM servers.
