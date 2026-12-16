@@ -18,7 +18,7 @@ async function moveTo(page: Page, button: string, confirm: string) {
   await page.getByRole("dialog").getByRole("button", { name: confirm }).click();
 }
 
-test("after the reveal each participant sees their own score, rank and best and worst calls", async ({
+test("after the reveal each participant sees their own results and the group's", async ({
   page,
   browser,
 }) => {
@@ -46,6 +46,23 @@ test("after the reveal each participant sees their own score, rank and best and 
   await expect(
     me.getByRole("list", { name: "Biggest misses" }).getByRole("listitem").first(),
   ).toContainText("Ben · One box or two?");
+
+  await ana.getByRole("tab", { name: "Group" }).click();
+  const group = ana.getByRole("tabpanel", { name: "Group" });
+  await expect(
+    group.getByRole("list", { name: "Tea or coffee?" }).getByRole("listitem"),
+  ).toHaveText([/^Tea\s*2$/, /^Coffee\s*0$/]);
+  const ranking = group.getByRole("list", { name: "Ranking" });
+  await expect(ranking.getByRole("listitem")).toHaveText([
+    /^1\s*Ana \(you\)\s*0\.29$/,
+    /^2\s*Ben\s*0\.50$/,
+  ]);
+  await expect(ranking.getByRole("separator", { name: "“No idea” guess 0.50" })).toBeVisible();
+  await expect(group.getByRole("term")).toHaveText(["Most predictable", "Least predictable"]);
+  await expect(group.getByRole("definition")).toHaveText([
+    /^Ben\s*score 0\.29$/,
+    /^Ana\s*score 0\.50$/,
+  ]);
 
   await expect(ben.getByRole("tabpanel", { name: "Me" })).toContainText("Rank 2 of 2");
   await expect(ben.getByRole("tabpanel", { name: "Me" })).toContainText(

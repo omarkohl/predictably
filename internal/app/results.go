@@ -19,6 +19,7 @@ type ResultsView struct {
 	MeID    int64
 	// The extreme calls of MeID, worst first and best first.
 	Misses, Best []domain.Call
+	Counts       map[int64]map[int64]int
 }
 
 func (a *App) Results(ctx context.Context, code, deviceToken string) (ResultsView, error) {
@@ -40,7 +41,7 @@ func (a *App) results(ctx context.Context, code, device string) (ResultsView, er
 	if s.State != domain.StateRevealed {
 		return ResultsView{}, ErrNotRevealed
 	}
-	v := ResultsView{Session: s, Results: domain.Score(s, all)}
+	v := ResultsView{Session: s, Results: domain.Score(s, all), Counts: domain.AnswerCounts(s)}
 	if me, ok := s.PersonOf(device); ok {
 		v.MeID = me.ID
 		var mine []domain.Call

@@ -21,6 +21,7 @@ type Results struct {
 	Reference      *big.Rat
 	Ranking        []Standing
 	Predictability []Standing
+	Unranked       []int64
 	Calls          []Call
 }
 
@@ -79,7 +80,7 @@ func distribution(q Question, answer int64, values map[int64]string) ([]*big.Rat
 // Score counts locked data only. A missing prediction about a target is a
 // uniform guess, so predicting nobody cannot beat the reference.
 func Score(s Session, all map[int64]Predictions) Results {
-	r := Results{Reference: reference(s.Questions), Ranking: []Standing{}, Predictability: []Standing{}, Calls: []Call{}}
+	r := Results{Reference: reference(s.Questions), Ranking: []Standing{}, Predictability: []Standing{}, Unranked: []int64{}, Calls: []Call{}}
 	byTarget := map[int64][]*big.Rat{}
 	for _, predictor := range s.Persons {
 		mine := all[predictor.ID]
@@ -120,6 +121,15 @@ func Score(s Session, all map[int64]Predictions) Results {
 	for _, p := range s.Persons {
 		if briers := byTarget[p.ID]; len(briers) > 0 {
 			r.Predictability = append(r.Predictability, Standing{PersonID: p.ID, Score: mean(briers)})
+		}
+	}
+	ranked := map[int64]bool{}
+	for _, st := range r.Ranking {
+		ranked[st.PersonID] = true
+	}
+	for _, p := range s.Persons {
+		if !ranked[p.ID] {
+			r.Unranked = append(r.Unranked, p.ID)
 		}
 	}
 	rankStandings(r.Ranking)

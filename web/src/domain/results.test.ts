@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { percent, rankText, scaleMax, score, verdict } from "./results";
+import { extremes, names, percent, rankText, scaleMax, score, verdict } from "./results";
 
 describe("score", () => {
   it.each([
@@ -53,5 +53,35 @@ describe("scaleMax", () => {
   it("grows in steps of 0.5 to fit the largest value", () => {
     expect(scaleMax(1.2, 0.5)).toBe(1.5);
     expect(scaleMax(2, 0.5)).toBe(2);
+  });
+});
+
+describe("extremes", () => {
+  const p = (name: string, rank: number) => ({ name, rank });
+  it("names the most and the least predictable persons", () => {
+    expect(extremes([p("Ben", 1), p("Ana", 2), p("Cem", 3)])).toEqual({
+      most: ["Ben"],
+      least: ["Cem"],
+    });
+  });
+  it("keeps everyone who shares the first or the last rank", () => {
+    expect(extremes([p("Ben", 1), p("Ana", 2), p("Cem", 2)])).toEqual({
+      most: ["Ben"],
+      least: ["Ana", "Cem"],
+    });
+  });
+  it("has no least predictable when everyone shares the first rank", () => {
+    expect(extremes([p("Ben", 1), p("Ana", 1)])).toEqual({ most: ["Ben", "Ana"], least: [] });
+    expect(extremes([])).toEqual({ most: [], least: [] });
+  });
+});
+
+describe("names", () => {
+  it.each([
+    [["Ana"], "Ana"],
+    [["Ana", "Ben"], "Ana and Ben"],
+    [["Ana", "Ben", "Cem"], "Ana, Ben and Cem"],
+  ])("joins %j as %j", (list, joined) => {
+    expect(names(list)).toBe(joined);
   });
 });

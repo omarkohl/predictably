@@ -35,13 +35,28 @@ func results(v app.ResultsView) Results {
 		Title:     v.Session.Title,
 		Reference: float(v.Results.Reference),
 		Ranking:   make([]RankedPerson, len(v.Results.Ranking)),
-		Me:        MyResults{BiggestMisses: []ScoredCall{}, BestCalls: []ScoredCall{}},
+		Questions: []QuestionResult{}, Unranked: []NamedPerson{}, Predictability: []RankedPerson{},
+		Me: MyResults{BiggestMisses: []ScoredCall{}, BestCalls: []ScoredCall{}},
 	}
 	for i, st := range v.Results.Ranking {
 		resp.Ranking[i] = RankedPerson{PersonID: st.PersonID, Name: names[st.PersonID], Score: float(st.Score), Rank: st.Rank}
 		if st.PersonID == v.MeID {
 			resp.Me.Scored, resp.Me.Score, resp.Me.Rank = true, float(st.Score), st.Rank
 		}
+	}
+	for _, st := range v.Results.Predictability {
+		resp.Predictability = append(resp.Predictability,
+			RankedPerson{PersonID: st.PersonID, Name: names[st.PersonID], Score: float(st.Score), Rank: st.Rank})
+	}
+	for _, id := range v.Results.Unranked {
+		resp.Unranked = append(resp.Unranked, NamedPerson{PersonID: id, Name: names[id]})
+	}
+	for _, q := range v.Session.Questions {
+		qr := QuestionResult{QuestionID: q.ID, Title: q.Title, Options: make([]OptionCount, len(q.Options))}
+		for i, o := range q.Options {
+			qr.Options[i] = OptionCount{OptionID: o.ID, Label: o.Label, Count: v.Counts[q.ID][o.ID]}
+		}
+		resp.Questions = append(resp.Questions, qr)
 	}
 	if v.MeID == 0 {
 		return resp

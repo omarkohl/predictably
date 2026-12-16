@@ -182,10 +182,32 @@ type PersonValues struct {
 // Results exist only once the session is revealed. Scores are Brier scores
 // from 0 (best) to 2; Reference is the score of a uniform guess.
 type Results struct {
-	Title     string         `json:"title"`
-	Reference float64        `json:"reference"`
-	Ranking   []RankedPerson `json:"ranking"`
-	Me        MyResults      `json:"me"`
+	Title     string           `json:"title"`
+	Reference float64          `json:"reference"`
+	Questions []QuestionResult `json:"questions"`
+	Ranking   []RankedPerson   `json:"ranking"`
+	Unranked  []NamedPerson    `json:"unranked"`
+	// Predictability ranks persons by the mean score others got on them.
+	Predictability []RankedPerson `json:"predictability"`
+	Me             MyResults      `json:"me"`
+}
+
+type QuestionResult struct {
+	QuestionID int64         `json:"questionId"`
+	Title      string        `json:"title"`
+	Options    []OptionCount `json:"options"`
+}
+
+// Count is the number of locked answers with this option.
+type OptionCount struct {
+	OptionID int64  `json:"optionId"`
+	Label    string `json:"label"`
+	Count    int    `json:"count"`
+}
+
+type NamedPerson struct {
+	PersonID int64  `json:"personId"`
+	Name     string `json:"name"`
 }
 
 type RankedPerson struct {

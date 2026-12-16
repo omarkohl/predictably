@@ -92,3 +92,22 @@ func (s Session) hasOption(questionID, optionID int64) bool {
 	}
 	return false
 }
+
+// AnswerCounts maps question IDs to option IDs to the number of locked answers.
+func AnswerCounts(s Session) map[int64]map[int64]int {
+	counts := map[int64]map[int64]int{}
+	for _, q := range s.Questions {
+		counts[q.ID] = map[int64]int{}
+	}
+	for _, p := range s.Persons {
+		if !p.AnswersLocked() {
+			continue
+		}
+		for q, o := range p.Answers {
+			if counts[q] != nil {
+				counts[q][o]++
+			}
+		}
+	}
+	return counts
+}
