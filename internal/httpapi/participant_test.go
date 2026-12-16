@@ -2,7 +2,6 @@ package httpapi_test
 
 import (
 	"net/http"
-	"strings"
 	"testing"
 
 	"github.com/omarkohl/predictably/internal/httpapi"
@@ -45,7 +44,7 @@ func mustJoin(t *testing.T, h http.Handler, code string, personID int64) *http.C
 	return device
 }
 
-func TestAParticipantSeesTheOpenSessionWithItsNamesOnly(t *testing.T) {
+func TestAParticipantSeesTheOpenSessionWithItsNames(t *testing.T) {
 	env := newTestEnv(t)
 	session := openSessionFor(t, env.handler, adminCookie(t, env.handler))
 
@@ -57,9 +56,6 @@ func TestAParticipantSeesTheOpenSessionWithItsNamesOnly(t *testing.T) {
 	}
 	if len(got.Persons) != 2 || got.Persons[0].Name != "Ana" || got.Persons[0].Taken || got.Persons[1].Name != "Ben" {
 		t.Errorf("persons = %+v", got.Persons)
-	}
-	if strings.Contains(rec.Body.String(), "predictor") {
-		t.Errorf("the participant view shows more than names: %s", rec.Body.String())
 	}
 }
 

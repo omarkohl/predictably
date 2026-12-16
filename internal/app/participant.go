@@ -22,13 +22,17 @@ type NameStatus struct {
 	Taken bool
 }
 
-// ParticipantView holds only what any participant may see before the reveal.
+// ParticipantView holds only what this participant may see before the
+// reveal: everyone's names, and answers only from their own name.
 type ParticipantView struct {
-	Code    string
-	Title   string
-	State   domain.State
-	Persons []NameStatus
-	MeID    int64
+	Code          string
+	Title         string
+	State         domain.State
+	Persons       []NameStatus
+	MeID          int64
+	Questions     []domain.Question
+	MyAnswers     map[int64]int64
+	AnswersLocked bool
 }
 
 func (a *App) ParticipantSession(ctx context.Context, code, deviceToken string) (ParticipantView, error) {
@@ -66,16 +70,45 @@ func (a *App) ReleaseName(ctx context.Context, token, code string, personID int6
 	return s, nil
 }
 
+func (a *App) SaveAnswer(ctx context.Context, code, deviceToken string, questionID, optionID int64) (ParticipantView, error) {
+	device := deviceID(deviceToken)
+	s, err := a.store.UpdateSession(ctx, code, func(current domain.Session) (domain.Session, error) {
+		return domain.SaveAnswer(current, device, questionID, optionID)
+	})
+	if err != nil {
+		return ParticipantView{}, fmt.Errorf("save an answer in session %s: %w", code, err)
+	}
+	return participantView(s, device), nil
+}
+
+func (a *App) LockAnswers(ctx context.Context, code, deviceToken string, answers map[int64]int64) (ParticipantView, error) {
+	device := deviceID(deviceToken)
+	now := a.clock.Now()
+	s, err := a.store.UpdateSession(ctx, code, func(current domain.Session) (domain.Session, error) {
+		return domain.LockAnswers(current, device, answers, now)
+	})
+	if err != nil {
+		return ParticipantView{}, fmt.Errorf("lock answers in session %s: %w", code, err)
+	}
+	return participantView(s, device), nil
+}
+
 func participantView(s domain.Session, device string) ParticipantView {
-	v := ParticipantView{Code: s.Code, Title: s.Title, State: s.State, Persons: []NameStatus{}}
+	v := ParticipantView{
+		Code: s.Code, Title: s.Title, State: s.State,
+		Persons: []NameStatus{}, Questions: []domain.Question{}, MyAnswers: map[int64]int64{},
+	}
 	if s.State == domain.StateDraft {
 		return v
 	}
+	v.Questions = s.Questions
 	for _, p := range s.Persons {
 		v.Persons = append(v.Persons, NameStatus{ID: p.ID, Name: p.Name, Taken: p.Device != ""})
 	}
 	if me, ok := s.PersonOf(device); ok {
 		v.MeID = me.ID
+		v.MyAnswers = me.Answers
+		v.AnswersLocked = me.AnswersLocked()
 	}
 	return v
 }

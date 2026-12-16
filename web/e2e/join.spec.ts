@@ -44,9 +44,9 @@ test("participants choose their names on their own phones, and the admin release
     .getByRole("dialog", { name: "Are you Ana?" })
     .getByRole("button", { name: "Yes, I am Ana" })
     .click();
-  await expect(first.getByRole("heading", { name: "Hi Ana!" })).toBeVisible();
+  await expect(first.getByText(/^Hi Ana!/)).toBeVisible();
   await first.reload();
-  await expect(first.getByRole("heading", { name: "Hi Ana!" })).toBeVisible();
+  await expect(first.getByText(/^Hi Ana!/)).toBeVisible();
 
   const second = await newPhone(browser);
   await joinWithCode(second, code.toUpperCase());
@@ -64,7 +64,7 @@ test("participants choose their names on their own phones, and the admin release
   await expect(second.getByRole("button", { name: "Ana" })).toBeEnabled();
   await second.getByRole("button", { name: "Ana" }).click();
   await second.getByRole("dialog").getByRole("button", { name: "Yes, I am Ana" }).click();
-  await expect(second.getByRole("heading", { name: "Hi Ana!" })).toBeVisible();
+  await expect(second.getByText(/^Hi Ana!/)).toBeVisible();
 
   await first.reload();
   await expect(first.getByRole("heading", { name: "Who are you?" })).toBeVisible();
@@ -111,5 +111,5 @@ test("a short network outage keeps the welcome screen and the open question", as
   await phone.context().setOffline(false);
 
   await dialog.getByRole("button", { name: "Yes, I am Ben" }).click();
-  await expect(phone.getByRole("heading", { name: "Hi Ben!" })).toBeVisible();
+  await expect(phone.getByText(/^Hi Ben!/)).toBeVisible();
 });

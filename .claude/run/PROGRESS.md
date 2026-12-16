@@ -1,6 +1,6 @@
 # Progress (older entries: jj history)
 
-Next: step 6.
+Next: step 7.
 
 ## Facts for later steps
 
@@ -80,6 +80,20 @@ Next: step 6.
   good view; only the first load or "Try again" shows the error. First web unit test:
   `web/src/domain/joinCode.test.ts` (`passWithNoTests` removed). E2E helpers `newPhone(browser)` (second phone context),
   `joinWithCode`; tests read the code from the admin page text ("Code xxxxx").
+- Answers (step 6): `Person.Answers` (question ID → option ID) and `AnswersLockedAt` (zero =
+  draft; use it to append late lockers in step 8), table `answer` (migration 0004, cascades on
+  person/question/option). `domain.SaveAnswer`/`LockAnswers` (Open only, `ErrNotJoined` → 403,
+  `ErrAnswersLocked` → 409); `domain.Edit` carries answers over. API
+  `POST /api/sessions/{code}/answer {questionId, optionId}`, `.../lock-answers {answers}`; the
+  participant view has `questions`, own `answers` only, `answersLocked`. The store rewrites a
+  person's answers only when they changed (`maps.Equal`); do the same for predictions, never
+  rewrite everyone's rows on each draft save.
+- Web: `web/src/domain/draftSync.ts` (`DraftSync`: one save per key in flight, newest value
+  wins, retries offline, stops on a refusal, `stop()` on unmount) — reuse it for prediction drafts in step 7 (add
+  the 1 s debounce there). `components/Markdown.tsx` (react-markdown, no raw HTML, no images,
+  links open in a new tab), `components/ParticipantFrame.tsx`, `pages/AnswerStep.tsx`
+  (`AnswerStep`, `AnswersLocked` placeholder that step 7 replaces). The participant page polls
+  while Draft or Open; a refused draft reloads the view and remounts `AnswerStep`.
 - `make dev` still has no seed data ("one session in each state"); add it once participants exist.
 
 ## Questions (owner)
@@ -135,6 +149,10 @@ Next: step 6.
 - The admin may release a name in any state (the API does not check; the UI shows the button
   only in Draft/Open), e.g. before reopening an ended session. The admin editor does not poll,
   so names chosen later get their Release button after a reload; step 9's overview polls.
+- Answering: all questions on one page, draft saved per tap (no debounce), lock sends the full
+  set of answers so a lost draft cannot change what was confirmed; a repeated identical lock
+  succeeds (retries), a different one is 409. The description is collapsed ("Details") by
+  default. Raw HTML in Markdown is dropped (its text remains), images are not shown.
 - Migration `0002_sessions.sql` was added instead of editing 0001, so dev databases migrate.
 
 ## Not done, not fixed

@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 
 import { joinSession, RefusedError, viewSession } from "../api/client";
 import type { ParticipantPerson, ParticipantSession } from "../api/types.gen";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { ParticipantFrame as Frame } from "../components/ParticipantFrame";
+import { AnswersLocked, AnswerStep } from "./AnswerStep";
 
 const pollMs = 3000;
 
@@ -23,16 +25,6 @@ async function fetchLoad(code: string): Promise<Load> {
   }
 }
 
-function Frame({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-4 py-8 text-slate-900">
-      <title>{`${title} · Predictably`}</title>
-      <p className="font-bold text-indigo-600">Predictably</p>
-      {children}
-    </main>
-  );
-}
-
 export function ParticipantPage() {
   const { code = "" } = useParams();
   const [load, setLoad] = useState<Load>({ kind: "loading" });
@@ -48,9 +40,8 @@ export function ParticipantPage() {
     };
   }, [code, attempt]);
 
-  const waiting =
-    load.kind === "ready" &&
-    (load.session.state === "draft" || (load.session.state === "open" && load.session.meId === 0));
+  const live =
+    load.kind === "ready" && (load.session.state === "draft" || load.session.state === "open");
   // After the first load, a failed poll keeps the last view: phones on patchy
   // wifi would otherwise lose an open dialog.
   const refreshQuietly = useCallback(() => {
@@ -59,13 +50,23 @@ export function ParticipantPage() {
     });
   }, [code]);
 
+  // A refused draft means the answers got locked elsewhere, the session ended
+  // or the name was released: start over from the server's view.
+  const [answerRound, setAnswerRound] = useState(0);
+  const reloadAnswers = useCallback(() => {
+    void fetchLoad(code).then((next) => {
+      if (next.kind !== "failed") setLoad(next);
+      setAnswerRound((n) => n + 1);
+    });
+  }, [code]);
+
   useEffect(() => {
-    if (!waiting) return;
+    if (!live) return;
     const timer = setInterval(refreshQuietly, pollMs);
     return () => {
       clearInterval(timer);
     };
-  }, [waiting, refreshQuietly]);
+  }, [live, refreshQuietly]);
 
   if (load.kind === "loading") {
     return (
@@ -124,19 +125,31 @@ export function ParticipantPage() {
       </Frame>
     );
   }
+  if (me !== undefined && session.state === "open") {
+    return session.answersLocked ? (
+      <AnswersLocked session={session} />
+    ) : (
+      <AnswerStep
+        key={answerRound}
+        session={session}
+        me={me}
+        onLocked={(s) => {
+          setLoad({ kind: "ready", session: s });
+        }}
+        onStale={refreshQuietly}
+        onDraftRefused={reloadAnswers}
+      />
+    );
+  }
   if (me !== undefined) {
     return (
       <Frame title={session.title}>
         <p className="break-words text-slate-600">{session.title}</p>
         <h1 className="text-3xl font-bold tracking-tight">Hi {me.name}!</h1>
         <p className="text-slate-700">
-          {
-            {
-              open: "You are in. The questions will appear here.",
-              ended: "The session has ended. Wait for the host to reveal the results.",
-              revealed: "The results are revealed. They will appear here.",
-            }[session.state]
-          }
+          {session.state === "revealed"
+            ? "The results are revealed. They will appear here."
+            : "The session has ended. Wait for the host to reveal the results."}
         </p>
       </Frame>
     );

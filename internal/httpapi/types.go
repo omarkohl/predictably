@@ -88,13 +88,16 @@ type ReleaseRequest struct {
 }
 
 // ParticipantSession is all a participant sees; meId is 0 until this device
-// has chosen a name.
+// has chosen a name. Answers are this device's own answers only.
 type ParticipantSession struct {
-	Code    string              `json:"code"`
-	Title   string              `json:"title"`
-	State   string              `json:"state"`
-	Persons []ParticipantPerson `json:"persons"`
-	MeID    int64               `json:"meId"`
+	Code          string              `json:"code"`
+	Title         string              `json:"title"`
+	State         string              `json:"state"`
+	Persons       []ParticipantPerson `json:"persons"`
+	MeID          int64               `json:"meId"`
+	Questions     []Question          `json:"questions"`
+	Answers       []Answer            `json:"answers"`
+	AnswersLocked bool                `json:"answersLocked"`
 }
 
 type ParticipantPerson struct {
@@ -105,4 +108,13 @@ type ParticipantPerson struct {
 
 type JoinRequest struct {
 	PersonID int64 `json:"personId"`
+}
+
+type Answer struct {
+	QuestionID int64 `json:"questionId"`
+	OptionID   int64 `json:"optionId"`
+}
+
+type LockAnswersRequest struct {
+	Answers []Answer `json:"answers"`
 }

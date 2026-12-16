@@ -19,3 +19,6 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Joining**: participants open the link or type the code, read the welcome
   note and pick their name; a name is kept for that phone until the host
   releases it.
+- **Answering**: participants answer every question on their phone, read
+  question descriptions on request, and lock their answers once they are sure;
+  choices survive reloads and short connection drops.

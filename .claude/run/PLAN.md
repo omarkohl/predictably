@@ -26,8 +26,7 @@ Rules for every step:
 - [x] 3 Sessions: admin list, create/edit (Draft), short codes never reused, delete, duplicate.
 - [x] 4 Session states: transitions and back, open sessions take text fixes and person changes only.
 - [x] 5 Participant join: code field, not-found/not-open pages, welcome, name claim per device, release.
-- [ ] 6 **Answer step.** Answer all questions (Markdown description collapsible), draft saved on
-      the server, lock with "this is final" confirmation. Only locked data counts.
+- [x] 6 Answer step: draft answers on the server, Markdown descriptions, lock with confirmation.
 - [ ] 7 **Prediction step.** Layout C of the requirements (one person per screen per question,
       progress segments, quick buttons, Back/Next, "I'm tired, lock now"). Slider domain in
       `web/src/domain` with the acceptance examples of PREDICTION-SLIDERS.md §5 as unit tests; the
