@@ -98,6 +98,12 @@ type ParticipantSession struct {
 	Questions     []Question          `json:"questions"`
 	Answers       []Answer            `json:"answers"`
 	AnswersLocked bool                `json:"answersLocked"`
+	// Targets are the persons to predict, in this participant's order; empty
+	// until the own answers are locked.
+	Targets           []int64      `json:"targets"`
+	NotAnswered       int          `json:"notAnswered"`
+	Predictions       []Prediction `json:"predictions"`
+	PredictionsLocked bool         `json:"predictionsLocked"`
 }
 
 type ParticipantPerson struct {
@@ -117,4 +123,29 @@ type Answer struct {
 
 type LockAnswersRequest struct {
 	Answers []Answer `json:"answers"`
+}
+
+// Probabilities are decimal strings in percent. Only values the participant
+// set are sent; the rest of each 100% is split evenly.
+type Prediction struct {
+	TargetID    int64  `json:"targetId"`
+	QuestionID  int64  `json:"questionId"`
+	OptionID    int64  `json:"optionId"`
+	Probability string `json:"probability"`
+}
+
+// PredictionDraft replaces the set values for one person and question.
+type PredictionDraft struct {
+	TargetID   int64         `json:"targetId"`
+	QuestionID int64         `json:"questionId"`
+	Values     []OptionValue `json:"values"`
+}
+
+type OptionValue struct {
+	OptionID    int64  `json:"optionId"`
+	Probability string `json:"probability"`
+}
+
+type LockPredictionsRequest struct {
+	Predictions []Prediction `json:"predictions"`
 }

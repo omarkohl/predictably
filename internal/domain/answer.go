@@ -35,7 +35,7 @@ func SaveAnswer(s Session, device string, questionID, optionID int64) (Session, 
 
 // LockAnswers stores the confirmed answers, so a late draft save cannot change
 // them. The same lock again succeeds, because phones retry lost responses.
-func LockAnswers(s Session, device string, answers map[int64]int64, now time.Time) (Session, error) {
+func LockAnswers(s Session, device string, answers map[int64]int64, now time.Time, seed []byte) (Session, error) {
 	i, err := answeringPerson(s, device)
 	if errors.Is(err, ErrAnswersLocked) && maps.Equal(s.Persons[i].Answers, answers) {
 		return s, nil
@@ -58,6 +58,9 @@ func LockAnswers(s Session, device string, answers map[int64]int64, now time.Tim
 	return withPerson(s, i, func(p *Person) {
 		p.Answers = maps.Clone(answers)
 		p.AnswersLockedAt = now
+		if len(p.OrderSeed) == 0 {
+			p.OrderSeed = seed
+		}
 	}), nil
 }
 

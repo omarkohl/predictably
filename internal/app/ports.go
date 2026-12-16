@@ -34,4 +34,10 @@ type Store interface {
 	SessionByCode(ctx context.Context, code string) (domain.Session, error)
 	UpdateSession(ctx context.Context, code string, change func(domain.Session) (domain.Session, error)) (domain.Session, error)
 	DeleteSession(ctx context.Context, code string) error
+
+	Predictions(ctx context.Context, personID int64) (domain.Predictions, error)
+	// UpdatePredictions gives change the predictions of the person on device,
+	// or none if no person has that device.
+	UpdatePredictions(ctx context.Context, code, device string,
+		change func(domain.Session, domain.Predictions) (domain.Predictions, error)) (domain.Session, domain.Predictions, error)
 }

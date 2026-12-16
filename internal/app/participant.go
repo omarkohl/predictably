@@ -14,6 +14,7 @@ import (
 const (
 	DeviceLifetime  = 365 * 24 * time.Hour
 	deviceTokenSize = 32
+	orderSeedSize   = 16
 )
 
 type NameStatus struct {
@@ -23,7 +24,7 @@ type NameStatus struct {
 }
 
 // ParticipantView holds only what this participant may see before the
-// reveal: everyone's names, and answers only from their own name.
+// reveal: everyone's names, but answers and predictions of their own only.
 type ParticipantView struct {
 	Code          string
 	Title         string
@@ -33,6 +34,9 @@ type ParticipantView struct {
 	Questions     []domain.Question
 	MyAnswers     map[int64]int64
 	AnswersLocked bool
+	Targets       []int64
+	NotAnswered   int
+	MyPredictions domain.Predictions
 }
 
 func (a *App) ParticipantSession(ctx context.Context, code, deviceToken string) (ParticipantView, error) {
@@ -40,7 +44,13 @@ func (a *App) ParticipantSession(ctx context.Context, code, deviceToken string) 
 	if err != nil {
 		return ParticipantView{}, fmt.Errorf("session %s: %w", code, err)
 	}
-	return participantView(s, deviceID(deviceToken)), nil
+	v := participantView(s, deviceID(deviceToken))
+	if v.AnswersLocked {
+		if v.MyPredictions, err = a.store.Predictions(ctx, v.MeID); err != nil {
+			return ParticipantView{}, fmt.Errorf("predictions in session %s: %w", code, err)
+		}
+	}
+	return v, nil
 }
 
 func (a *App) Join(ctx context.Context, code, deviceToken string, personID int64) (ParticipantView, string, error) {
@@ -83,9 +93,9 @@ func (a *App) SaveAnswer(ctx context.Context, code, deviceToken string, question
 
 func (a *App) LockAnswers(ctx context.Context, code, deviceToken string, answers map[int64]int64) (ParticipantView, error) {
 	device := deviceID(deviceToken)
-	now := a.clock.Now()
+	now, seed := a.clock.Now(), a.random.Bytes(orderSeedSize)
 	s, err := a.store.UpdateSession(ctx, code, func(current domain.Session) (domain.Session, error) {
-		return domain.LockAnswers(current, device, answers, now)
+		return domain.LockAnswers(current, device, answers, now, seed)
 	})
 	if err != nil {
 		return ParticipantView{}, fmt.Errorf("lock answers in session %s: %w", code, err)
@@ -93,10 +103,42 @@ func (a *App) LockAnswers(ctx context.Context, code, deviceToken string, answers
 	return participantView(s, device), nil
 }
 
+func (a *App) SavePredictionDraft(ctx context.Context, code, deviceToken string,
+	target, question int64, values map[int64]string,
+) (ParticipantView, error) {
+	return a.updatePredictions(ctx, code, deviceToken, func(s domain.Session, device string, mine domain.Predictions) (domain.Predictions, error) {
+		return domain.SavePredictionDraft(s, device, mine, target, question, values)
+	})
+}
+
+func (a *App) LockPredictions(ctx context.Context, code, deviceToken string,
+	values map[domain.PredictionKey]string,
+) (ParticipantView, error) {
+	now := a.clock.Now()
+	return a.updatePredictions(ctx, code, deviceToken, func(s domain.Session, device string, mine domain.Predictions) (domain.Predictions, error) {
+		return domain.LockPredictions(s, device, mine, values, now)
+	})
+}
+
+func (a *App) updatePredictions(ctx context.Context, code, deviceToken string,
+	change func(domain.Session, string, domain.Predictions) (domain.Predictions, error),
+) (ParticipantView, error) {
+	device := deviceID(deviceToken)
+	s, mine, err := a.store.UpdatePredictions(ctx, code, device, func(s domain.Session, mine domain.Predictions) (domain.Predictions, error) {
+		return change(s, device, mine)
+	})
+	if err != nil {
+		return ParticipantView{}, fmt.Errorf("predictions in session %s: %w", code, err)
+	}
+	v := participantView(s, device)
+	v.MyPredictions = mine
+	return v, nil
+}
+
 func participantView(s domain.Session, device string) ParticipantView {
 	v := ParticipantView{
 		Code: s.Code, Title: s.Title, State: s.State,
-		Persons: []NameStatus{}, Questions: []domain.Question{}, MyAnswers: map[int64]int64{},
+		Persons: []NameStatus{}, Questions: []domain.Question{}, MyAnswers: map[int64]int64{}, Targets: []int64{},
 	}
 	if s.State == domain.StateDraft {
 		return v
@@ -109,6 +151,8 @@ func participantView(s domain.Session, device string) ParticipantView {
 		v.MeID = me.ID
 		v.MyAnswers = me.Answers
 		v.AnswersLocked = me.AnswersLocked()
+		v.Targets = domain.PredictionTargets(s, me.ID)
+		v.NotAnswered = domain.NotAnswered(s, me.ID)
 	}
 	return v
 }

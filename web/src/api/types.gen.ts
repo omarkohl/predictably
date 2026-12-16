@@ -92,6 +92,14 @@ export interface ParticipantSession {
   questions: Question[];
   answers: Answer[];
   answersLocked: boolean;
+  /**
+   * Targets are the persons to predict, in this participant's order; empty
+   * until the own answers are locked.
+   */
+  targets: number /* int64 */[];
+  notAnswered: number /* int */;
+  predictions: Prediction[];
+  predictionsLocked: boolean;
 }
 export interface ParticipantPerson {
   id: number /* int64 */;
@@ -107,4 +115,29 @@ export interface Answer {
 }
 export interface LockAnswersRequest {
   answers: Answer[];
+}
+/**
+ * Probabilities are decimal strings in percent. Only values the participant
+ * set are sent; the rest of each 100% is split evenly.
+ */
+export interface Prediction {
+  targetId: number /* int64 */;
+  questionId: number /* int64 */;
+  optionId: number /* int64 */;
+  probability: string;
+}
+/**
+ * PredictionDraft replaces the set values for one person and question.
+ */
+export interface PredictionDraft {
+  targetId: number /* int64 */;
+  questionId: number /* int64 */;
+  values: OptionValue[];
+}
+export interface OptionValue {
+  optionId: number /* int64 */;
+  probability: string;
+}
+export interface LockPredictionsRequest {
+  predictions: Prediction[];
 }
