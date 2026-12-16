@@ -36,11 +36,14 @@ Rules for every step:
 - [x] 11b People tab and person page (answers, group mean on each answer, all predictions), "All my predictions".
 - [x] 11c Admin results: Group and People tabs and person pages on the admin session page once Revealed.
 - [x] 12 Beamer view `/<code>/screen`: QR code, code, who is done (polling); results pages after the reveal.
-- [ ] 13 **Release readiness.** Full E2E flow test (admin creates and opens a session, two
-      participants in two browser contexts answer and predict, admin ends and reveals, results and
-      beamer correct). Run E2E against the Docker image. README: configuration and a short admin
-      guide. Changelog ready for `v0.1.0` (do not tag).
+- [x] 13 Release readiness: full-meetup E2E journey, E2E against the Docker image, README configuration and host guide, changelog section 0.1.0 (not tagged).
 
 ## Next steps
 
-None.
+Gaps between the requirements/engineering principles and what is built:
+
+- 14 `make dev` seed data: one session in each state (engineering-principles §1).
+- 15 ADR 0004 scoring rules (engineering-principles §8 lists it among the first ADRs), and tick
+  the engineering-principles checklist where it holds.
+- 16 After the owner tags v0.1.0: upgrade test with a seeded v0.1.0 database file that a test
+  migrates and reads (engineering-principles §4, "from the first release on").

@@ -1,6 +1,6 @@
 # Progress (older entries: jj history)
 
-Next: step 13.
+Next: step 14 (see PLAN.md "Next steps"). Step 13 done: v0.1.0 is ready to tag.
 
 ## Facts for later steps
 
@@ -167,134 +167,63 @@ Next: step 13.
   Admin session page has a "Beamer view" link (new tab). E2E `e2e/screen.spec.ts` (popup at
   1920×1080, opened in a fresh browser context without the admin cookie);
   `lockWhenTired`/`moveTo` now in `e2e/helpers.ts`.
-- Step 13 (release readiness): the existing E2E specs already cover parts of the full flow
-  (`results.spec.ts`: admin creates/opens, two phones answer and predict, end, reveal, results
-  for participants and host; `screen.spec.ts`: beamer before/after the reveal). A full-flow test
-  may extend one of them instead of duplicating it. E2E against the image: see the Docker facts
-  above (`make test-e2e-docker`, CA/mirror workarounds). README needs configuration
-  (`ADMIN_PASSWORD`, `PORT`, `DATA_DIR`) and a short admin guide (create, open, beamer view,
-  end, reveal, hide). CHANGELOG `[Unreleased]` → ready for `v0.1.0`, do not tag.
-- `make dev` still has no seed data ("one session in each state"); add it once participants exist.
+- E2E `e2e/meetup.spec.ts` is the full-meetup journey (host takes part in a second tab of the
+  admin context; Ana/Ben/Cleo; scores 0.08/0.50/1.28). `answerAndLock(browser, code, name,
+  answers?)` and `answerAndLockOn(page, …)` in `e2e/helpers.ts`.
+- Image build here: `docker build --network host --build-context ca=/root/.ccr -f <copy> -t
+  predictably:dev .`, where the copy adds `COPY --from=ca ca-bundle.crt …` (node:
+  `NODE_EXTRA_CA_CERTS`; go: over `/etc/ssl/certs/ca-certificates.crt`). Then
+  `make test-e2e-docker E2E_IMAGE=predictably:dev` (passed in step 13, 18 tests).
+- CHANGELOG has `## [0.1.0] - 2026-11-28` and an empty `## [Unreleased]`; no compare links
+  (they 404 until the tag exists and would fail the CI link check).
 
 ## Questions (owner)
 
-- Go 1.26 instead of the installed 1.24: 1.24 is out of support and current deps (modernc sqlite,
-  golangci-lint) need ≥ 1.25/1.26.
-- revive's doc-comment rules are off (golangci `comments` exclusion preset), matching AGENTS.md
-  "default to zero comments".
-- The randomness ban is a `depguard` import rule (forbidigo missed `math/rand/v2`); it applies in
-  `cmd/` too, only `internal/system/` is exempt.
-- SQLite uses a single connection (WAL, foreign keys, busy timeout, immediate transactions).
-- Defaults: `PORT=8080`, `DATA_DIR=data` (relative); the image in 1c should set `DATA_DIR=/data`.
-  An empty `ADMIN_PASSWORD` counts as missing; no minimum length.
-- Web versions: TypeScript 6.0 (typescript-eslint does not support 7 yet), ESLint 9
-  (jsx-a11y does not support 10), Vite 8, Vitest 5, Tailwind 4, React 19.
-- Image: distroless `static-debian13:nonroot`, Node 24 for the web build (also in CI). No Docker
-  HEALTHCHECK (no shell or curl in distroless). Image tags: `X.Y.Z`, `X.Y`, `latest`.
-- `vulncheck`, `audit`, `linkcheck` are not in `precommit` (network, results change daily).
-- CI link check uses lychee-action (pinned, installs lychee) instead of `make linkcheck`: lychee is
-  no Go/npm tool; both read `lychee.toml` and pass only `--no-progress .`.
-- The release tests the amd64 image only; arm64 is the same pure-Go cross-compile (no QEMU run).
-- Dependabot ignores majors of typescript, eslint, @eslint/js, @types/node and the node image.
-- actionlint was not added: in the shared tools module it does not compile (yaml version clash).
-- Admin cookie: stateless HMAC token (expiry, 30 days), key = HMAC(random secret stored in
-  SQLite, password): survives restarts, a password change logs everyone out. Logout only clears
-  the cookie (a copied cookie stays valid until expiry). `Secure` when TLS or
-  `X-Forwarded-Proto: https`. SameSite=Lax.
-- No login rate limiting yet.
-- Every non-GET route requires `Content-Type: application/json` (415 otherwise), so cross-site
-  forms cannot trigger it (e.g. logout CSRF); the web client always sends a JSON body on POST.
-- Unknown client paths show the start page until step 5 adds the code routes.
-- Start page has a small "Admin" link to `/admin`.
-- Start page for now: title, tagline and "open the link or scan the QR code". The code entry
-  field comes with step 5.
+### Act on before or at the release (most important first)
 
-- Session codes: 5 characters from `23456789abcdefghjkmnpqrstuvwxyz` (lower case only).
-- Limits: title 120, question title 200, description 5000, option 80, name 50 characters.
-  Names and option labels must be unique per list, ignoring case. A Draft may have no persons.
-- Duplicate appends " (copy)" to the title and opens the copy in the editor.
-- Persons are added one at a time (Enter keeps the focus for the next name); no bulk paste.
-- A session can be opened without persons (they can be added while Open). Open persons can be
-  renamed (counted as a text fix). Removing a saved person of an Open session asks first and is
-  deleted on Save, not at once. State buttons are disabled while the form has unsaved changes.
-  Every transition asks for confirmation; Revealing and going back use a red confirm button.
-- A state change sends the state the admin saw (`from`); a stale page gets 409.
-- Ending discards drafts, as the requirements say literally (Scoring: "Unlocked drafts are
-  discarded when the session ends"): Open→Ended runs `domain.DiscardDrafts` in
-  `app.ChangeState` (one transaction via `Store.UpdateSessionPredictions`). It deletes draft
-  answers of persons without locked answers, all predictions of persons without a prediction
-  lock, and drafts about persons who answered after the predictor's lock. A Reopen therefore
-  starts with empty drafts; the Reopen dialog says so. Hiding results (Revealed→Ended) discards
-  nothing.
-- Overview: "predicted N of M" counts targets with at least one locked value (any question)
-  out of all current targets, including late ones; shown only once predictions are locked.
-  "Show values" is offered once a person answered; before the reveal it first asks with the
-  participant warning, after the reveal it opens directly. Values open in a dialog and are not
-  polled. A failed poll keeps the last overview with a "Not up to date" note.
-- Joining: a phone holds one name per session and cannot switch by itself (the host releases);
-  choosing a name asks "Are you X?" first. Names can be chosen only while Open; in Ended a phone
-  without a name sees "ended". A participant sees all names with a "taken" mark (no answers).
-  The code field accepts capitals, spaces and a pasted link. A Draft shows its title on the
-  "not open yet" page and switches by itself when opened.
-- The admin may release a name in any state (the API does not check; the UI shows the button
-  only in Draft/Open), e.g. before reopening an ended session. The editor's Release buttons
-  follow the polled overview (step 9).
-- Answering: all questions on one page, draft saved per tap (no debounce), lock sends the full
-  set of answers so a lost draft cannot change what was confirmed; a repeated identical lock
-  succeeds (retries), a different one is 409. The description is collapsed ("Details") by
-  default. Raw HTML in Markdown is dropped (its text remains), images are not shown.
-- Predictions: §5 example 8 follows the §6 suggestion (clamp while typing), so 120 becomes
-  100. "Likely X" = 80% on X, rest even, all touched; "No idea" = uniform, all touched. Order
-  cut-off for "added at the end" is the predictor's own answer lock. A prediction lock with
-  nothing set is allowed (all uniform). The step was split into 7a (domain + API) and 7b (UI).
-- Prediction screen: "N left at default" counts person×question screens with nothing touched.
-  The screen resumes at the first such screen after a reload. Lock (also "I'm tired") is
-  disabled while any total is not 100%; a "Fix the total for X first" button jumps there. With
-  no targets yet, no lock is offered (wait). Per-person "Clear" is a quick button.
-- "Locked" is decided by timestamps from the injected clock (answer lock vs. prediction
-  lock); this assumes the server clock does not step backwards. A lock sequence number
-  would remove the assumption if it ever matters.
-- New persons after the lock: a lock retry that arrives after another person answered also
-  locks that person at default (rare; accepted). The waiting screen shows a table "Who is
-  done" with Answered/Predicted for all names, also to persons who have not answered.
-- Migration `0002_sessions.sql` was added instead of editing 0001, so dev databases migrate.
+1. CHANGELOG `0.1.0` is dated 2026-11-28 (when it was written): change the date if you tag later.
+2. No login rate limiting on `/admin`: a public instance relies on a strong `ADMIN_PASSWORD`.
+3. Logout only clears the cookie; a copied admin cookie stays valid 30 days (a password change ends all).
+4. Enable Dependabot security updates and secret scanning in the GitHub settings (cannot be done in code).
+5. `linkcheck`, `vulncheck`, `audit` run in CI only (blocked here); external links were not checked locally.
+6. Admin results have no Me tab, though requirements say "three tabs" for both (the host plays on a phone).
+7. Ending discards unlocked drafts (requirements, literally), so a Reopen starts with empty drafts.
 
-- Results (10): scores shown with 2 decimals (ranks come from exact values, so equal-looking
-  scores may have different ranks). Ties share a rank (1, 2, 2, 4). Reference = mean over
-  questions of (k-1)/k. "Best calls"/"Biggest misses" include predictions left at uniform; with
-  fewer than 6 calls the better half are best calls, the rest misses, never both. A phone
-  without a name sees the results with "no score for you here" on the Me tab. The "all own
-  predictions" button on the Me tab comes with the person page in step 11.
-- Group tab (11a): order Ranking, most/least predictable, answers (most engaging first). The
-  "no idea" line (a separator, not a list item) sits before the first score at or above it. Unranked persons are listed under
-  the ranking. With everyone tied for most predictable there is no "least" tile. Answer bars
-  show counts only.
-- People/person page (11b): tab and person live in the URL query (`?tab=people`, `?person=ID`);
-  tab changes replace the history entry, opening a person pushes one, so the browser back button
-  returns to the tab it was opened from; the in-page "Back to People/Me" button does the same
-  (without history it replaces to the People tab). Unranked persons are listed after the ranked
-  ones with "no score". The person page lists predictions per question, one card per target with
-  bars for every option, the real answer outlined in green with a "real answer" tag. The group
-  mean on an answer counts scored predictors only (uniform where they set nothing). Anyone who
-  can open the results (also without a name) can open every person page.
-- Admin results (11c): a "Results" section right under the state panel on the admin session page,
-  only while Revealed (no admin exception in the requirements; before the reveal the admin keeps
-  "Show values"). Default tab Group; the admin has no Me tab and no "(you)". The section has no
-  heading of its own (labelled "Results"), so the tab headings stay h2 like Overview. Leaving
-  Revealed clears `?tab=`/`?person=` from the admin URL. A person page scrolls its back button
-  into view only when it is off-screen.
-- Beamer (12): pages after the reveal: one per question, then most predictable (left out when
-  nobody was predicted), then the ranking last as the climax. Next: →, ↓, PageDown, Space;
-  back: ←, ↑, PageUp (presenter remotes send PageUp/PageDown); plus Previous/Next buttons.
-  No wrap-around. White background, dark text (best on projectors in lit rooms); sizes scale
-  with the viewport. Draft shows title, QR, code and "The session opens soon". The QR encodes
-  `<origin>/<code>`; the page also shows "go to <host> and enter <code>". The admin page links
-  to the beamer (not required, but how a host finds it). QR library `qrcode.react` (ISC, no
-  dependencies, React 19 peer). 5–30 persons fit one page at 1280×720 and 1920×1080 (checked with
-  30 mocked persons): "Who is done" uses 3 columns from `lg` and denser type above 20 persons,
-  long names are truncated with "…"; the ranking uses 2 columns above 10 and 3 denser ones
-  above 20. Keys with Alt/Ctrl/Meta are left to the browser. The poll skips a tick while a
-  request is in flight.
+### Known limits (accepted, change if they matter)
+
+- "Locked" compares timestamps from the clock: assumes the server clock never steps backwards.
+- A lock retry that arrives after someone else answered also locks that person at default (rare).
+- Release tests run on the amd64 image only; arm64 is the same pure-Go cross-compile.
+- Best calls/biggest misses include uniform predictions; ranks use exact scores, so equal-looking 2-decimal scores can differ in rank.
+
+### Product decisions (FYI)
+
+- Codes: 5 characters from `23456789abcdefghjkmnpqrstuvwxyz`; the field accepts capitals, spaces, a pasted link.
+- Limits: title 120, question 200, description 5000, option 80, name 50; names/options unique ignoring case.
+- Duplicate appends " (copy)" and opens the editor; persons are added one at a time (no bulk paste).
+- A session can open without persons; renaming in Open counts as a text fix; removing a person asks and applies on Save.
+- Every state change asks first (Reveal and going back in red) and sends the state the admin saw (stale page → 409).
+- A phone holds one name per session, only the host releases it (any state via API, buttons in Draft/Open).
+- Answers: one page, saved per tap, description collapsed, no raw HTML or images in Markdown.
+- Predictions: clamp while typing (120 → 100); "Likely X" = 80 % on X; lock with nothing set is allowed (uniform).
+- Prediction screen resumes at the first untouched screen; lock disabled while a total is off, with a "Fix the total" jump.
+- Overview: "predicted N of M" counts targets with a locked value; "Show values" warns before the reveal only.
+- Results: ties share a rank (1, 2, 2, 4); reference = mean of (k-1)/k; anyone with the link sees every person page.
+- Admin results: Group and People tabs under the state panel, only while Revealed.
+- Beamer: pages per question, most predictable, ranking last; arrows/PageUp/PageDown/Space or buttons; white background.
+- Start page has a small "Admin" link; the admin page links to the beamer view.
+
+### Tooling decisions (FYI)
+
+- Go 1.26 (1.24 is out of support; deps need ≥ 1.25); TypeScript 6, ESLint 9, Vite 8, Vitest 5, Tailwind 4, React 19.
+- revive doc-comment rules off (AGENTS.md "zero comments"); randomness ban is a `depguard` rule (exempt: `internal/system/`).
+- SQLite: one connection, WAL, foreign keys, busy timeout, immediate transactions.
+- Defaults `PORT=8080`, `DATA_DIR=data` (image: `/data`); empty `ADMIN_PASSWORD` counts as missing.
+- Admin cookie: stateless HMAC token (30 days), key from a stored secret and the password; `Secure` behind HTTPS.
+- Every non-GET route needs `Content-Type: application/json` (blocks cross-site form posts).
+- Image: distroless `static-debian13:nonroot`, no HEALTHCHECK (no shell); tags `X.Y.Z`, `X.Y`, `latest`.
+- CI link check uses lychee-action; Dependabot ignores majors of typescript, eslint, @eslint/js, @types/node, node image.
+- actionlint not added (does not compile in the shared tools module).
 
 ## Not done, not fixed
 

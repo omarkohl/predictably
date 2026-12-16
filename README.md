@@ -9,8 +9,6 @@ other participant answered. After the reveal, everyone sees all answers, all
 predictions, and a ranking by
 [Brier score](https://en.wikipedia.org/wiki/Brier_score).
 
-> Status: in development. Not usable yet.
-
 ## Features
 
 - Admin creates sessions with one or more single-choice questions and a list of
@@ -33,8 +31,13 @@ docker run -d --name predictably --restart unless-stopped \
   ghcr.io/omarkohl/predictably:latest
 ```
 
-Then open <http://localhost:8080>. All data is in one SQLite file in the
-`predictably-data` volume. Put the app behind a reverse proxy for HTTPS.
+Then open <http://localhost:8080> and log in as host at
+<http://localhost:8080/admin>.
+
+Image tags: `latest`, a version such as `0.1.0`, or a minor series such as
+`0.1`. See the [changelog](CHANGELOG.md) for what changed.
+
+### Configuration
 
 | Variable         | Default | Meaning                                       |
 | ---------------- | ------- | --------------------------------------------- |
@@ -42,11 +45,88 @@ Then open <http://localhost:8080>. All data is in one SQLite file in the
 | `PORT`           | `8080`  | Port the app listens on inside the container. |
 | `DATA_DIR`       | `/data` | Directory of the database file.               |
 
-The container runs as user 65532. If you mount a host directory instead of a
-volume, make it writable for that user (`chown 65532 <dir>`).
+Changing `ADMIN_PASSWORD` logs out every host device.
 
-Image tags: `latest`, a version such as `0.1.0`, or a minor series such as
-`0.1`. See the [changelog](CHANGELOG.md) for what changed.
+All data is in one SQLite database, `predictably.db`, in `DATA_DIR` (the
+`predictably-data` volume above). The container runs as user 65532. If you
+mount a host directory instead of a volume, make it writable for that user
+(`chown 65532 <dir>`).
+
+### HTTPS and reverse proxy
+
+The app speaks plain HTTP only. On a public server, put it behind a reverse
+proxy that does HTTPS, for example [Caddy](https://caddyserver.com/):
+
+```text
+predictably.example.org {
+	reverse_proxy localhost:8080
+}
+```
+
+The proxy should set `X-Forwarded-Proto: https`, so that the login cookies are
+sent over HTTPS only. Caddy does this by default.
+
+### Backups
+
+Back up the whole `DATA_DIR`. The database may have `predictably.db-wal` and
+`predictably.db-shm` files next to it; copy them together. The simplest safe
+backup is to stop the container for a moment:
+
+```sh
+docker stop predictably
+docker run --rm -v predictably-data:/data -v "$PWD":/backup alpine \
+  tar czf /backup/predictably-backup.tgz -C /data .
+docker start predictably
+```
+
+To restore, stop the container, unpack the archive into the volume and start
+it again:
+
+```sh
+docker stop predictably
+docker run --rm -v predictably-data:/data -v "$PWD":/backup alpine \
+  sh -c 'rm -rf /data/* && tar xzf /backup/predictably-backup.tgz -C /data'
+docker start predictably
+```
+
+Sessions are never deleted automatically.
+
+## Hosting a meetup
+
+A short guide for the host. Everything works on a phone.
+
+1. **Prepare.** Log in at `/admin` and tap **New session**. Give it a title,
+   add one or more questions (one to three work best) with their options, and
+   add the names of the people who will come, then tap **Create session**. The
+   session is a **Draft**: its link only says "not open yet". To reuse an
+   earlier evening, **Duplicate** it.
+2. **Open.** When people arrive, tap **Open session**. Tap **Beamer view** and
+   show that tab on the projector: it shows the QR code, the short code and
+   who is done.
+3. **Everyone joins.** People scan the QR code (or go to the site and type the
+   code), choose their name, answer the questions and lock their answers.
+   Then they guess, person by person, how the others answered, and lock their
+   predictions. To take part yourself, open the link on your phone and choose
+   your own name, like everyone else.
+4. **Follow along.** The session page shows who has answered and predicted.
+   The values stay hidden; **Show values** shows one person's data, which
+   spoils the game if you play along. While the session is open you can fix
+   typos and add or remove people, but not add or remove questions or
+   options (duplicate the session for that). If someone changes phone,
+   **Release** their name so they can choose it again.
+5. **End.** Tap **End session** when everyone is done, or when time is up.
+   Only locked answers and predictions count; unlocked drafts are dropped. A
+   missing prediction counts as a "no idea" guess. **Reopen session** goes
+   back if you ended too early.
+6. **Reveal.** Tap **Reveal results**. Every phone shows the results, and the
+   beamer shows the answers, the most predictable person and the ranking,
+   page by page (arrow keys, a presenter remote, or the buttons). **Hide
+   results** takes them back.
+
+Scores are [Brier scores](https://en.wikipedia.org/wiki/Brier_score): lower is
+better, 0 is perfect. The "no idea" line is the score of someone who gave
+every option the same chance; scoring below it means you know the group better
+than chance.
 
 ## Development
 
