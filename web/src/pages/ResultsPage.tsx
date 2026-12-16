@@ -1,161 +1,27 @@
-import { useEffect, useId, useState, type KeyboardEvent } from "react";
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
+import { useCallback, useId } from "react";
+import { Link } from "react-router";
 
-import { getResults } from "../api/client";
+import { getPersonResults, getResults } from "../api/client";
 import type { MyResults, ParticipantSession, Results, ScoredCall } from "../api/types.gen";
 import { ParticipantFrame } from "../components/ParticipantFrame";
-import { GroupTab } from "./GroupTab";
-import { PeopleTab } from "./PeopleTab";
-import { PersonPage } from "./PersonPage";
+import { ResultsTabs } from "./ResultsTabs";
 import { percent, rankText, scaleMax, score, verdict } from "../domain/results";
 
-type Load = { kind: "loading" } | { kind: "failed" } | { kind: "ready"; results: Results };
-
-const tabs = [
-  { id: "me", label: "Me" },
-  { id: "group", label: "Group" },
-  { id: "people", label: "People" },
-] as const;
-
-type Tab = (typeof tabs)[number]["id"];
-
-// Tab and person live in the URL, so the browser's back button leaves a
-// person page for the tab it was opened from.
-function useResultsLocation() {
-  const [params, setParams] = useSearchParams();
-  const location = useLocation();
-  const navigate = useNavigate();
-  const tab = tabs.find((t) => t.id === params.get("tab"))?.id ?? "me";
-  const person = Number(params.get("person") ?? "") || undefined;
-  const from: unknown = (location.state as { from?: unknown } | null)?.from;
-  const opener = tabs.find((t) => t.id === from);
-  return {
-    tab,
-    person,
-    opener: opener ?? tabs[2],
-    setTab: (t: Tab) => {
-      setParams(t === "me" ? {} : { tab: t }, { replace: true });
-    },
-    back: () => {
-      if (opener) void navigate(-1);
-      else void navigate({ search: "?tab=people" }, { replace: true });
-    },
-  };
-}
-
 export function ResultsPage({ session }: { session: ParticipantSession }) {
-  const [load, setLoad] = useState<Load>({ kind: "loading" });
-  const [attempt, setAttempt] = useState(0);
-  const { tab, person, opener, setTab, back } = useResultsLocation();
-  const ids = useId();
-
-  useEffect(() => {
-    let current = true;
-    getResults(session.code).then(
-      (results) => {
-        if (current) setLoad({ kind: "ready", results });
-      },
-      () => {
-        if (current) setLoad({ kind: "failed" });
-      },
-    );
-    return () => {
-      current = false;
-    };
-  }, [session.code, attempt]);
-
-  const moveFocus = (e: KeyboardEvent) => {
-    const i = tabs.findIndex((t) => t.id === tab);
-    const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
-    if (next === undefined) return;
-    e.preventDefault();
-    const t = tabs[(next + tabs.length) % tabs.length] ?? tabs[0];
-    setTab(t.id);
-    document.getElementById(`${ids}-${t.id}-tab`)?.focus();
-  };
-
+  const loadResults = useCallback(() => getResults(session.code), [session.code]);
+  const loadPerson = useCallback(
+    (id: number) => getPersonResults(session.code, id),
+    [session.code],
+  );
   return (
     <ParticipantFrame title={`Results · ${session.title}`}>
       <p className="-mt-2 break-words text-slate-600">{session.title}</p>
-      {person === undefined && (
-        <div
-          role="tablist"
-          aria-label="Results"
-          className="sticky top-0 z-10 -mx-4 grid grid-cols-3 gap-1 border-b border-slate-200 bg-white px-4 pt-2"
-        >
-          {tabs.map((t) => (
-            <button
-              key={t.id}
-              id={`${ids}-${t.id}-tab`}
-              type="button"
-              role="tab"
-              aria-selected={tab === t.id}
-              aria-controls={`${ids}-${t.id}`}
-              tabIndex={tab === t.id ? 0 : -1}
-              onKeyDown={moveFocus}
-              onClick={() => {
-                setTab(t.id);
-              }}
-              className={`h-12 border-b-4 text-base font-semibold ${
-                tab === t.id
-                  ? "border-indigo-600 text-indigo-700"
-                  : "border-transparent text-slate-500"
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-      )}
-      {load.kind === "loading" && <p className="text-slate-600">Loading the results…</p>}
-      {load.kind === "failed" && (
-        <>
-          <p role="alert" className="font-medium text-red-700">
-            Could not load the results. Check your connection.
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              setAttempt((n) => n + 1);
-            }}
-            className="h-12 rounded-lg border border-slate-300 font-semibold text-slate-700"
-          >
-            Try again
-          </button>
-        </>
-      )}
-      {person !== undefined && load.kind === "ready" && (
-        <PersonPage
-          key={person}
-          code={session.code}
-          personId={person}
-          results={load.results}
-          meId={session.meId}
-          backLabel={`Back to ${opener.label}`}
-          onBack={back}
-        />
-      )}
-      {person === undefined &&
-        tabs.map((t) => (
-          <div
-            key={t.id}
-            role="tabpanel"
-            id={`${ids}-${t.id}`}
-            aria-labelledby={`${ids}-${t.id}-tab`}
-            hidden={tab !== t.id}
-            className="flex flex-col gap-5"
-          >
-            {load.kind === "ready" && t.id === "me" && (
-              <MeTab results={load.results} session={session} />
-            )}
-            {load.kind === "ready" && t.id === "group" && (
-              <GroupTab results={load.results} meId={session.meId} />
-            )}
-            {load.kind === "ready" && t.id === "people" && (
-              <PeopleTab results={load.results} meId={session.meId} />
-            )}
-          </div>
-        ))}
+      <ResultsTabs
+        loadResults={loadResults}
+        loadPerson={loadPerson}
+        meId={session.meId}
+        me={(results) => <MeTab results={results} session={session} />}
+      />
     </ParticipantFrame>
   );
 }

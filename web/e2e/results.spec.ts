@@ -18,7 +18,7 @@ async function moveTo(page: Page, button: string, confirm: string) {
   await page.getByRole("dialog").getByRole("button", { name: confirm }).click();
 }
 
-test("after the reveal each participant sees their own results, the group's and each person's", async ({
+test("after the reveal the participants and the host see the results, also of each person", async ({
   page,
   browser,
 }) => {
@@ -111,6 +111,33 @@ test("after the reveal each participant sees their own results, the group's and 
   await ana.getByRole("button", { name: "Back to Me" }).click();
   await expect(ana.getByRole("tab", { name: "Me" })).toHaveAttribute("aria-selected", "true");
 
+  const results = page.getByRole("region", { name: "Results" });
+  await expect(results.getByRole("tab")).toHaveText(["Group", "People"]);
+  await expect(results.getByRole("tab", { name: "Group" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(
+    results.getByRole("tabpanel", { name: "Group" }).getByRole("list", { name: "Ranking" }),
+  ).toContainText("Ana");
+  await results.getByRole("tab", { name: "People" }).click();
+  await results.getByRole("link", { name: /Ana/ }).click();
+  await expect(results.getByRole("heading", { name: "Ana", level: 2 })).toBeVisible();
+  await expect(
+    results.getByRole("list", { name: "Ana about Ben · Tea or coffee?" }).getByRole("listitem"),
+  ).toHaveText([/^Tea\s*real answer\s*80%$/, /^Coffee\s*20%$/]);
+  await page.goBack();
+  await expect(results.getByRole("tab", { name: "People" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+
   await moveTo(page, "Hide results", "Hide results");
+  await expect(results).toBeHidden();
   await expect(ana.getByRole("heading", { name: "Waiting for the reveal" })).toBeVisible();
+  await moveTo(page, "Reveal results", "Reveal to everyone");
+  await expect(results.getByRole("tab", { name: "Group" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
 });

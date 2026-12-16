@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
 
-import { getPersonResults } from "../api/client";
 import type {
   PersonAnswer,
   PersonResults,
@@ -13,36 +12,37 @@ import { percent, rankText, score } from "../domain/results";
 type Load = { kind: "loading" } | { kind: "failed" } | { kind: "ready"; person: PersonResults };
 
 export function PersonPage({
-  code,
+  load: loadPerson,
   personId,
   results,
   meId,
   backLabel,
   onBack,
 }: {
-  code: string;
+  load: (personId: number) => Promise<PersonResults>;
   personId: number;
   results: Results;
-  meId: number;
+  meId?: number | undefined;
   backLabel: string;
   onBack: () => void;
 }) {
   const [load, setLoad] = useState<Load>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
+  const top = useRef<HTMLButtonElement>(null);
   const row = results.people.find((p) => p.personId === personId);
   const name = `${row?.name ?? ""}${personId === meId ? " (you)" : ""}`;
 
   useEffect(() => {
-    window.scrollTo(0, 0);
-    heading.current?.focus();
+    top.current?.scrollIntoView({ block: "nearest" });
+    heading.current?.focus({ preventScroll: true });
   }, [personId]);
 
   const known = row !== undefined;
   useEffect(() => {
     if (!known) return;
     let current = true;
-    getPersonResults(code, personId).then(
+    loadPerson(personId).then(
       (person) => {
         if (current) setLoad({ kind: "ready", person });
       },
@@ -53,10 +53,11 @@ export function PersonPage({
     return () => {
       current = false;
     };
-  }, [code, personId, attempt, known]);
+  }, [loadPerson, personId, attempt, known]);
 
   const back = (
     <button
+      ref={top}
       type="button"
       onClick={onBack}
       className="-ml-2 flex h-12 items-center gap-1 self-start rounded-lg px-2 font-semibold text-indigo-700"

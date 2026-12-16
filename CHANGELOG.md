@@ -33,4 +33,4 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   appear only when the host asks for them.
 - **Results**: after the reveal, participants see their score against a "no
   idea" guess, best and worst calls, the ranking, the most predictable person,
-  and each person's answers and predictions.
+  and each person's answers and predictions; the host sees the same.

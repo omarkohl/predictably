@@ -70,6 +70,9 @@ func TestNoResultsLeaveTheServerBeforeTheReveal(t *testing.T) {
 			if rec := g.personResults(t, g.id(i)); rec.Code != http.StatusConflict || strings.Contains(rec.Body.String(), "Ben") {
 				t.Errorf("%s: results of person %d = %d %s, want 409 without results", stage, i, rec.Code, rec.Body.String())
 			}
+			if rec := g.adminPersonResults(t, g.id(i)); rec.Code != http.StatusConflict || strings.Contains(rec.Body.String(), "Ben") {
+				t.Errorf("%s: admin results of person %d = %d %s, want 409 without results", stage, i, rec.Code, rec.Body.String())
+			}
 		}
 	}
 
@@ -184,6 +187,25 @@ func revealedGroup(t *testing.T) group {
 func (g group) personResults(t *testing.T, personID int64) *httptest.ResponseRecorder {
 	t.Helper()
 	return send(t, g.env.handler, http.MethodGet, fmt.Sprintf("/api/sessions/%s/results/persons/%d", g.session.Code, personID), "")
+}
+
+func (g group) adminPersonResults(t *testing.T, personID int64) *httptest.ResponseRecorder {
+	t.Helper()
+	return send(t, g.env.handler, http.MethodGet,
+		fmt.Sprintf("/api/admin/sessions/%s/results/persons/%d", g.session.Code, personID), "", g.admin)
+}
+
+func TestTheAdminSeesTheSamePersonResultsAsTheParticipants(t *testing.T) {
+	g := revealedGroup(t)
+
+	rec := g.adminPersonResults(t, g.id(0))
+
+	if want := g.personResults(t, g.id(0)).Body.String(); rec.Code != http.StatusOK || rec.Body.String() != want {
+		t.Errorf("admin person results = %d %s, want 200 %s", rec.Code, rec.Body.String(), want)
+	}
+	if rec := g.adminPersonResults(t, 999999); rec.Code != http.StatusNotFound {
+		t.Errorf("unknown person: %d, want 404", rec.Code)
+	}
 }
 
 func TestThePeopleAreListedByRankWithTheirAnswers(t *testing.T) {
