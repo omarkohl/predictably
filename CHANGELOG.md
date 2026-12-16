@@ -12,3 +12,5 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   in one volume; releases are published for x86 and ARM servers.
 - **Admin login**: the host logs in at `/admin` with the `ADMIN_PASSWORD` and
   stays logged in on that device for 30 days or until logging out.
+- **Sessions**: the host creates, edits, duplicates and deletes sessions with
+  questions, options and names on the phone; each session gets a short code.

@@ -39,16 +39,21 @@ func newTestEnv(t *testing.T) testEnv {
 
 func newTestEnvWithWeb(t *testing.T, web fs.FS) testEnv {
 	t.Helper()
-	return newTestEnvFor(t, storetest.New(t), testPassword, web, 1)
+	return newTestEnvFor(t, storetest.New(t), testPassword, web, fake.NewRandom(1))
 }
 
-func newTestEnvFor(t *testing.T, s *store.Store, password string, web fs.FS, seed uint64) testEnv {
+func newTestEnvWithRandom(t *testing.T, s *store.Store, random app.Random) testEnv {
+	t.Helper()
+	return newTestEnvFor(t, s, testPassword, testWeb, random)
+}
+
+func newTestEnvFor(t *testing.T, s *store.Store, password string, web fs.FS, random app.Random) testEnv {
 	t.Helper()
 	clock := fake.NewClock(time.Date(2026, 11, 28, 18, 0, 0, 0, time.UTC))
 	a, err := app.New(t.Context(), app.Config{
 		Store:         s,
 		Clock:         clock,
-		Random:        fake.NewRandom(seed),
+		Random:        random,
 		AdminPassword: password,
 	})
 	if err != nil {
@@ -64,7 +69,7 @@ func newTestEnvFor(t *testing.T, s *store.Store, password string, web fs.FS, see
 // restart gives the restarted app other random bytes, as a real restart would.
 func restart(t *testing.T, env testEnv, password string) testEnv {
 	t.Helper()
-	return newTestEnvFor(t, env.store, password, testWeb, 2)
+	return newTestEnvFor(t, env.store, password, testWeb, fake.NewRandom(2))
 }
 
 func get(t *testing.T, h http.Handler, path string) *httptest.ResponseRecorder {

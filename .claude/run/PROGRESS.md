@@ -1,6 +1,6 @@
 # Progress (older entries: jj history)
 
-Next: step 3.
+Next: step 4.
 
 ## Facts for later steps
 
@@ -27,7 +27,7 @@ Next: step 3.
 - Migrations: `internal/store/migrations/NNNN_name.sql`, numbered without gaps, versions in
   `PRAGMA user_version`. `0001_init.sql` is empty; step 3 may replace it (no release yet).
 - `make precommit` = format lint typecheck generate-check test test-e2e. `make test` fails below
-  80 % lines: Go over `./internal/...` without `fake`/`storetest` (84.5 % now), and
+  80 % lines: Go over `./internal/...` without `fake`/`storetest` (88.7 % now, minimum 85 %), and
   `web/src/domain/**` (Vitest v8). Raise `GO_COVERAGE_MIN` / `thresholds.lines`, never lower.
 - CI-only targets (need the network): `vulncheck` (govulncheck in tools/go.mod), `audit`,
   `linkcheck` (lychee, `lychee.toml`). Not runnable here: vuln.go.dev is blocked, and running a
@@ -55,6 +55,14 @@ Next: step 3.
   (default 18080).
 - Vitest has `passWithNoTests`; drop it once step 7 adds the first web unit test.
 - `web/package.json` has no scripts on purpose: the Makefile is the single entry point.
+- Sessions (step 3): `domain.Session` with `Normalize` (trim + validate, `InvalidError` → 400
+  with its message), `Edit(current, input)` (refuses non-Draft with `ErrNotEditable` → 409;
+  step 4 relaxes it for Open), `Duplicate`, `Code`. Items with an ID keep their row, items
+  without one are inserted, missing ones deleted (`store.writeContent`). `Store.UpdateSession`
+  runs load + change + write in one transaction. Codes live on in `session_code` after delete.
+- Admin API: `/api/admin/sessions[/{code}[/duplicate]]`; admin web routes `/admin`,
+  `/admin/new`, `/admin/sessions/:code` (editor) under `AdminLayout` (auth gate,
+  `useAdmin().loggedOut()` on 401). E2E helper `logInAsAdmin` in `web/e2e/helpers.ts`.
 - `make dev` has no seed data yet (no sessions exist); add "one session in each state" with step 4.
 
 ## Questions (owner)
@@ -89,6 +97,13 @@ Next: step 3.
 - Start page has a small "Admin" link to `/admin`.
 - Start page for now: title, tagline and "open the link or scan the QR code". The code entry
   field comes with step 5.
+
+- Session codes: 5 characters from `23456789abcdefghjkmnpqrstuvwxyz` (lower case only).
+- Limits: title 120, question title 200, description 5000, option 80, name 50 characters.
+  Names and option labels must be unique per list, ignoring case. A Draft may have no persons.
+- Duplicate appends " (copy)" to the title and opens the copy in the editor.
+- Persons are added one at a time (Enter keeps the focus for the next name); no bulk paste.
+- Migration `0002_sessions.sql` was added instead of editing 0001, so dev databases migrate.
 
 ## Not done, not fixed
 

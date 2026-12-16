@@ -19,6 +19,7 @@ type Config struct {
 type App struct {
 	store         Store
 	clock         Clock
+	random        Random
 	adminPassword [sha256.Size]byte
 	sessionKey    []byte
 }
@@ -34,6 +35,7 @@ func New(ctx context.Context, cfg Config) (*App, error) {
 	return &App{
 		store:         cfg.Store,
 		clock:         cfg.Clock,
+		random:        cfg.Random,
 		adminPassword: sha256.Sum256([]byte(cfg.AdminPassword)),
 		sessionKey:    mac.Sum(nil),
 	}, nil

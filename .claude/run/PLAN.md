@@ -23,11 +23,7 @@ Rules for every step:
 - [x] 1b Frontend skeleton: web/ (React, Vite, TS strict, Tailwind, ESLint, Prettier, Vitest, depcruise), SPA served by Go, tygo types, Playwright smoke test, make dev.
 - [x] 1c CI (one job per make target), Dockerfile, release workflow (GHCR, E2E on the image), Dependabot, CHANGELOG, README.
 - [x] 2 Admin login: `/admin` form, HMAC-signed 30-day cookie, logout, admin-route invariant test, react-router.
-- [ ] 3 **Sessions: create and list.** Admin home (sessions newest first, state, date). Create a
-      Draft session: title, questions (title, optional Markdown description, 2–8 options, fixed
-      order), person names. Edit everything while Draft. Unique short code (unambiguous alphabet,
-      never reused, also after delete). Delete with confirmation (cascade). Duplicate (questions,
-      options, names; no answers).
+- [x] 3 Sessions: admin list, create/edit (Draft), short codes never reused, delete, duplicate.
 - [ ] 4 **Session states.** Draft → Open → Ended → Revealed, and back Open ← Ended ← Revealed, as
       the requirements' state table says. While Open: text fixes only (no added/removed questions or
       options), add persons, delete a person (confirmation, cascade). Domain rules with unit tests;
