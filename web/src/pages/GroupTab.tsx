@@ -1,7 +1,7 @@
-import { useId, type ReactNode } from "react";
+import { useId } from "react";
 
 import type { QuestionResult, RankedPerson, Results } from "../api/types.gen";
-import { extremes, names, score } from "../domain/results";
+import { extremes, names, rankingRows, score } from "../domain/results";
 
 export function GroupTab({ results, meId }: { results: Results; meId?: number | undefined }) {
   return (
@@ -33,16 +33,13 @@ function Ranking({ results, meId }: { results: Results; meId?: number | undefine
       </span>
     </li>
   );
-  const rows: ReactNode[] = [];
-  let placed = false;
-  for (const p of results.ranking) {
-    if (!placed && p.score >= results.reference) {
-      rows.push(reference);
-      placed = true;
-    }
-    rows.push(<RankRow key={p.personId} person={p} me={p.personId === meId} />);
-  }
-  if (!placed) rows.push(reference);
+  const rows = rankingRows(results.ranking, results.reference).map((row) =>
+    row.kind === "reference" ? (
+      reference
+    ) : (
+      <RankRow key={row.person.personId} person={row.person} me={row.person.personId === meId} />
+    ),
+  );
   return (
     <section className="flex flex-col gap-2">
       <h2 id={id} className="text-lg font-bold">

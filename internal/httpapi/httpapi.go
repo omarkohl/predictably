@@ -65,6 +65,7 @@ func (s *server) routes() []route {
 		{"POST /api/sessions/{code}/prediction", s.savePredictionDraft},
 		{"POST /api/sessions/{code}/lock-predictions", s.lockPredictions},
 		{"GET /api/sessions/{code}/results", s.results},
+		{"GET /api/sessions/{code}/screen", s.screen},
 		{"GET /api/sessions/{code}/results/persons/{person}", s.personResults},
 	}
 }

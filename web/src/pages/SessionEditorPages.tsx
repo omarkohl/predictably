@@ -244,6 +244,16 @@ export function EditSessionPage() {
       )}
       {session === null && error === null && <p className="text-slate-600">Loading…</p>}
       {session !== null && (
+        <a
+          href={`/${session.code}/screen`}
+          target="_blank"
+          rel="noreferrer"
+          className="flex h-11 items-center gap-1 self-start font-semibold text-indigo-700"
+        >
+          Beamer view<span aria-hidden="true"> ↗</span>
+        </a>
+      )}
+      {session !== null && (
         <SessionStatePanel
           session={session}
           blocked={dirty}

@@ -296,3 +296,17 @@ export interface ScoredCall {
   probability: number /* float64 */;
   score: number /* float64 */;
 }
+/**
+ * Screen is public and shown to the whole room: no IDs, answers or values.
+ */
+export interface Screen {
+  code: string;
+  title: string;
+  state: string;
+  persons: ScreenPerson[];
+}
+export interface ScreenPerson {
+  name: string;
+  answered: boolean;
+  predicted: boolean;
+}

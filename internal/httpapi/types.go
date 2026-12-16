@@ -294,3 +294,17 @@ type ScoredCall struct {
 	Probability   float64 `json:"probability"`
 	Score         float64 `json:"score"`
 }
+
+// Screen is public and shown to the whole room: no IDs, answers or values.
+type Screen struct {
+	Code    string         `json:"code"`
+	Title   string         `json:"title"`
+	State   string         `json:"state"`
+	Persons []ScreenPerson `json:"persons"`
+}
+
+type ScreenPerson struct {
+	Name      string `json:"name"`
+	Answered  bool   `json:"answered"`
+	Predicted bool   `json:"predicted"`
+}

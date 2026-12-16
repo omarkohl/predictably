@@ -1,6 +1,6 @@
 # Progress (older entries: jj history)
 
-Next: step 12.
+Next: step 13.
 
 ## Facts for later steps
 
@@ -158,8 +158,22 @@ Next: step 12.
   `pages/ResultsTabs.tsx` (`loadResults`, `loadPerson`, `meId`, optional `me` render prop = Me
   tab; tab and person in the URL query `?tab=`/`?person=`, link state `from`), used by
   `ResultsPage` (participant) and `AdminResults` on the admin session page (11c, Group + People,
-  shown only in Revealed). Step 12 can reuse `GroupTab` and the domain helpers. E2E `e2e/results.spec.ts` drives the flow
+  shown only in Revealed). E2E `e2e/results.spec.ts` drives the flow
   to the reveal (Ana, Ben; extend it rather than add a new full flow).
+- Beamer (12): `app.Screen` → public `GET /api/sessions/{code}/screen` (code, title, state,
+  persons {name, answered, predicted}; no IDs; no names in Draft); results come from the public
+  results endpoint. Web `pages/ScreenPage.tsx` (polls 2.5 s in every state), QR via
+  `qrcode.react` (`QRCodeSVG`), domain `rankingRows`/`screenPages` in `domain/results.ts`.
+  Admin session page has a "Beamer view" link (new tab). E2E `e2e/screen.spec.ts` (popup at
+  1920×1080, opened in a fresh browser context without the admin cookie);
+  `lockWhenTired`/`moveTo` now in `e2e/helpers.ts`.
+- Step 13 (release readiness): the existing E2E specs already cover parts of the full flow
+  (`results.spec.ts`: admin creates/opens, two phones answer and predict, end, reveal, results
+  for participants and host; `screen.spec.ts`: beamer before/after the reveal). A full-flow test
+  may extend one of them instead of duplicating it. E2E against the image: see the Docker facts
+  above (`make test-e2e-docker`, CA/mirror workarounds). README needs configuration
+  (`ADMIN_PASSWORD`, `PORT`, `DATA_DIR`) and a short admin guide (create, open, beamer view,
+  end, reveal, hide). CHANGELOG `[Unreleased]` → ready for `v0.1.0`, do not tag.
 - `make dev` still has no seed data ("one session in each state"); add it once participants exist.
 
 ## Questions (owner)
@@ -269,6 +283,18 @@ Next: step 12.
   heading of its own (labelled "Results"), so the tab headings stay h2 like Overview. Leaving
   Revealed clears `?tab=`/`?person=` from the admin URL. A person page scrolls its back button
   into view only when it is off-screen.
+- Beamer (12): pages after the reveal: one per question, then most predictable (left out when
+  nobody was predicted), then the ranking last as the climax. Next: →, ↓, PageDown, Space;
+  back: ←, ↑, PageUp (presenter remotes send PageUp/PageDown); plus Previous/Next buttons.
+  No wrap-around. White background, dark text (best on projectors in lit rooms); sizes scale
+  with the viewport. Draft shows title, QR, code and "The session opens soon". The QR encodes
+  `<origin>/<code>`; the page also shows "go to <host> and enter <code>". The admin page links
+  to the beamer (not required, but how a host finds it). QR library `qrcode.react` (ISC, no
+  dependencies, React 19 peer). 5–30 persons fit one page at 1280×720 and 1920×1080 (checked with
+  30 mocked persons): "Who is done" uses 3 columns from `lg` and denser type above 20 persons,
+  long names are truncated with "…"; the ranking uses 2 columns above 10 and 3 denser ones
+  above 20. Keys with Alt/Ctrl/Meta are left to the browser. The poll skips a tick while a
+  request is in flight.
 
 ## Not done, not fixed
 

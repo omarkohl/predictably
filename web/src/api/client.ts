@@ -13,6 +13,7 @@ import type {
   PredictionDraft,
   ReleaseRequest,
   Results,
+  Screen,
   Session,
   SessionInput,
   SessionList,
@@ -197,6 +198,11 @@ function publicPath(code: string): string {
 export async function viewSession(code: string): Promise<ParticipantSession> {
   const res = await participant("GET", publicPath(code));
   return (await res.json()) as ParticipantSession;
+}
+
+export async function getScreen(code: string): Promise<Screen> {
+  const res = await participant("GET", `${publicPath(code)}/screen`);
+  return (await res.json()) as Screen;
 }
 
 export async function getResults(code: string): Promise<Results> {
