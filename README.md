@@ -23,6 +23,16 @@ predictions, and a ranking by
 - Mobile-first.
 - One Docker container with SQLite.
 
+## Development
+
+Needs Go and Node.js 22.12 or newer.
+
+- `make dev`: API on port 8080 and the hot-reloading web app on
+  <http://localhost:5173> (admin password `dev`).
+- `make precommit`: all formatters, linters, type checks and tests.
+- `make test-e2e` uses the Playwright Chromium; to use another Chromium, set
+  `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to its path.
+
 ## Documentation
 
 - [Requirements](docs/dev/requirements.md)

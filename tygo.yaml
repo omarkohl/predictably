@@ -1,0 +1,5 @@
+packages:
+  - path: github.com/omarkohl/predictably/internal/httpapi
+    include_files:
+      - types.go
+    output_path: web/src/api/types.gen.ts

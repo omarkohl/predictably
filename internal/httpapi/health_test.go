@@ -3,7 +3,6 @@ package httpapi_test
 import (
 	"encoding/json"
 	"net/http"
-	"net/http/httptest"
 	"testing"
 
 	"github.com/omarkohl/predictably/internal/httpapi"
@@ -11,8 +10,7 @@ import (
 
 func getHealth(t *testing.T, h http.Handler) (int, httpapi.HealthResponse) {
 	t.Helper()
-	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/health", nil))
+	rec := get(t, h, "/api/health")
 	var body httpapi.HealthResponse
 	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 		t.Fatalf("decode %q: %v", rec.Body.String(), err)

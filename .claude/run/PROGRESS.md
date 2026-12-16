@@ -1,6 +1,6 @@
 # Progress (older entries: jj history)
 
-Next: step 1b.
+Next: step 1c.
 
 ## Facts for later steps
 
@@ -9,8 +9,7 @@ Next: step 1b.
   docs/dev/requirements.md. The canvas is private; build from the requirements text.
 - Go 1.26 via `toolchain go1.26.11` in go.mod; the local Go 1.24 downloads it automatically
   (GOTOOLCHAIN=auto). Docker builder image in 1c must be Go 1.26.
-- Dev tools are pinned in `tools/go.mod` (`go tool -modfile=tools/go.mod golangci-lint`). Add
-  `tygo` there in 1b (`go get -tool -modfile=tools/go.mod ...`).
+- Dev tools are pinned in `tools/go.mod` (`go tool -modfile=tools/go.mod golangci-lint|tygo`).
 - `golangci-lint fmt` runs gofumpt + goimports; no separate gofumpt binary.
 - Ports: `app.Clock{Now}`, `app.Random{Bytes(n)}`, `app.Store{Ping}`. Real: `internal/system`;
   fakes: `internal/fake` (`NewClock`, `Advance`, `NewRandom(seed)`). Clock/Random are not wired
@@ -20,8 +19,25 @@ Next: step 1b.
   `internal/httpapi/env_test.go` for building the handler.
 - Migrations: `internal/store/migrations/NNNN_name.sql`, numbered without gaps, versions in
   `PRAGMA user_version`. `0001_init.sql` is empty; step 3 may replace it (no release yet).
-- `make precommit` = format lint typecheck test for now; 1b adds generate-check and test-e2e,
-  1c adds the coverage threshold (80 %).
+- `make precommit` = format lint typecheck generate-check test test-e2e. 1c adds the coverage
+  threshold (80 %) for Go and `web/src/domain`.
+- Frontend: `web/`, Vite builds into `internal/webui/dist/app` (gitignored; `dist/.gitkeep` keeps
+  the embed compiling). Unbuilt binary answers 503 "Run make build". `web/go.mod` is a stub that
+  keeps `web/node_modules` (flatted ships .go files) out of `go ./...`; the Dockerfile must copy it.
+- API wire types: `internal/httpapi/types.go` only (tygo `include_files`), generated to
+  `web/src/api/types.gen.ts` (Prettier-ignored). New wire types go in that file.
+- SPA routing: `/api/*` unknown → JSON 404, known path with a wrong method → JSON 405 with
+  `Allow` (the fallback probes the mux); paths with a file extension that do not exist → 404;
+  other paths → `index.html` (no-cache); `/assets/*` immutable. No client router yet: add one
+  (e.g. react-router) in step 2/5.
+- E2E: Playwright 1.65 wants chromium 1255; this environment has 1243 at /opt/pw-browsers. Run
+  with `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome`
+  (works). Without that variable `make test-e2e` runs `playwright install chromium` (CI in 1c may
+  need `--with-deps`). Each run gets a fresh DATA_DIR (removed by `e2e/teardown.ts`); `E2E_PORT`
+  (default 18080).
+- Vitest has `passWithNoTests`; drop it once step 7 adds the first web unit test.
+- `web/package.json` has no scripts on purpose: the Makefile is the single entry point.
+- `make dev` has no seed data yet (no sessions exist); add "one session in each state" with step 4.
 
 ## Questions (owner)
 
@@ -34,7 +50,12 @@ Next: step 1b.
 - SQLite uses a single connection (WAL, foreign keys, busy timeout, immediate transactions).
 - Defaults: `PORT=8080`, `DATA_DIR=data` (relative); the image in 1c should set `DATA_DIR=/data`.
   An empty `ADMIN_PASSWORD` counts as missing; no minimum length.
+- Web versions: TypeScript 6.0 (typescript-eslint does not support 7 yet), ESLint 9
+  (jsx-a11y does not support 10), Vite 8, Vitest 5, Tailwind 4, React 19.
+- Start page for now: title, tagline and "open the link or scan the QR code". The code entry
+  field comes with step 5.
 
 ## Not done, not fixed
 
-None yet.
+None. (Pushing works again: step 1a is PR #1. The owner asked for a push after each reviewed
+commit, as a stacked PR `claude/hopeful-hamilton-1n76cj-NN`.)
