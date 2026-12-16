@@ -48,6 +48,7 @@ export interface Option {
 export interface Person {
   id: number /* int64 */;
   name: string;
+  claimed: boolean;
 }
 export interface StateChange {
   from: string;
@@ -74,4 +75,26 @@ export interface OptionInput {
 export interface PersonInput {
   id?: number /* int64 */;
   name: string;
+}
+export interface ReleaseRequest {
+  personId: number /* int64 */;
+}
+/**
+ * ParticipantSession is all a participant sees; meId is 0 until this device
+ * has chosen a name.
+ */
+export interface ParticipantSession {
+  code: string;
+  title: string;
+  state: string;
+  persons: ParticipantPerson[];
+  meId: number /* int64 */;
+}
+export interface ParticipantPerson {
+  id: number /* int64 */;
+  name: string;
+  taken: boolean;
+}
+export interface JoinRequest {
+  personId: number /* int64 */;
 }

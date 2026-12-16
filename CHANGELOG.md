@@ -16,3 +16,6 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   questions, options and names on the phone; each session gets a short code.
 - **Session states**: the host opens, ends and reveals a session, and can step
   back; while open, typos can be fixed and persons added or removed.
+- **Joining**: participants open the link or type the code, read the welcome
+  note and pick their name; a name is kept for that phone until the host
+  releases it.

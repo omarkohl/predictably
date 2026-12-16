@@ -102,7 +102,7 @@ func openInput(s httpapi.Session) httpapi.SessionInput {
 		in.Questions = append(in.Questions, qi)
 	}
 	for _, p := range s.Persons {
-		in.Persons = append(in.Persons, httpapi.PersonInput(p))
+		in.Persons = append(in.Persons, httpapi.PersonInput{ID: p.ID, Name: p.Name})
 	}
 	return in
 }

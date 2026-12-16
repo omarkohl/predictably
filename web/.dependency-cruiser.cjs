@@ -6,7 +6,7 @@ module.exports = {
       comment:
         "src/domain is pure: it may import only src/domain and decimal.js, never React, components or API code. See docs/dev/engineering-principles.md §3.",
       severity: "error",
-      from: { path: "^src/domain/" },
+      from: { path: "^src/domain/", pathNot: "\\.test\\.ts$" },
       to: { pathNot: ["^src/domain/", "^node_modules/decimal\\.js/"] },
     },
     {

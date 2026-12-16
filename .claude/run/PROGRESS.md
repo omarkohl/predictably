@@ -1,6 +1,6 @@
 # Progress (older entries: jj history)
 
-Next: step 5.
+Next: step 6.
 
 ## Facts for later steps
 
@@ -53,7 +53,6 @@ Next: step 5.
   (works). Without that variable `make test-e2e` runs `playwright install chromium` (CI in 1c may
   need `--with-deps`). Each run gets a fresh DATA_DIR (removed by `e2e/teardown.ts`); `E2E_PORT`
   (default 18080).
-- Vitest has `passWithNoTests`; drop it once step 7 adds the first web unit test.
 - `web/package.json` has no scripts on purpose: the Makefile is the single entry point.
 - Sessions (step 3): `domain.Session` with `Normalize` (trim + validate, `InvalidError` → 400
   with its message), `Edit(current, input)` (refuses non-Draft with `ErrNotEditable` → 409;
@@ -69,6 +68,18 @@ Next: step 5.
   Duplicate), Ended/Revealed → `ErrNotEditable`. Deleting a person deletes the `person` row:
   later tables must reference it `ON DELETE CASCADE`. Web: `SessionStatePanel` (region "Session
   state", confirm dialog per transition), `SessionForm` `lock` = none/structure/all.
+- Join (step 5): device cookie `predictably_device` (random 32 bytes, 365 days, HttpOnly, Lax);
+  only its SHA-256 is stored in `person.device` (migration 0003, unique per session).
+  `domain.Claim/Release`, `Session.PersonOf(device)`; `domain.Edit` carries devices over.
+  `app.ParticipantSession`/`Join` return `app.ParticipantView` (names, taken, meId; no names in
+  Draft): the single place that decides what a participant sees. Public API
+  `GET /api/sessions/{code}`, `POST /api/sessions/{code}/join {personId}`; admin
+  `POST /api/admin/sessions/{code}/release {personId}`, admin `Person.claimed`. Web route `/:code`
+  = `ParticipantPage` (polls every 3 s while Draft or Open without a name); "Hi <name>!" is the
+  placeholder step 6 replaces (step 10 replaces the Revealed text). A failed poll keeps the last
+  good view; only the first load or "Try again" shows the error. First web unit test:
+  `web/src/domain/joinCode.test.ts` (`passWithNoTests` removed). E2E helpers `newPhone(browser)` (second phone context),
+  `joinWithCode`; tests read the code from the admin page text ("Code xxxxx").
 - `make dev` still has no seed data ("one session in each state"); add it once participants exist.
 
 ## Questions (owner)
@@ -116,6 +127,14 @@ Next: step 5.
 - A state change sends the state the admin saw (`from`); a stale page gets 409. Step 9 decides
   whether Ended discards unlocked drafts at once (requirements) or only ignores them, which
   decides what Reopen brings back; the Reopen dialog says only that locked data stays locked.
+- Joining: a phone holds one name per session and cannot switch by itself (the host releases);
+  choosing a name asks "Are you X?" first. Names can be chosen only while Open; in Ended a phone
+  without a name sees "ended". A participant sees all names with a "taken" mark (no answers).
+  The code field accepts capitals, spaces and a pasted link. A Draft shows its title on the
+  "not open yet" page and switches by itself when opened.
+- The admin may release a name in any state (the API does not check; the UI shows the button
+  only in Draft/Open), e.g. before reopening an ended session. The admin editor does not poll,
+  so names chosen later get their Release button after a reload; step 9's overview polls.
 - Migration `0002_sessions.sql` was added instead of editing 0001, so dev databases migrate.
 
 ## Not done, not fixed

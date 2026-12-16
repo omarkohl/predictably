@@ -25,9 +25,7 @@ Rules for every step:
 - [x] 2 Admin login: `/admin` form, HMAC-signed 30-day cookie, logout, admin-route invariant test, react-router.
 - [x] 3 Sessions: admin list, create/edit (Draft), short codes never reused, delete, duplicate.
 - [x] 4 Session states: transitions and back, open sessions take text fixes and person changes only.
-- [ ] 5 **Participant join.** `/<code>` and a code entry field on `/`. Pages: not found, not open
-      yet. Welcome screen with the "everything becomes visible after the reveal" note. Claim a name
-      (device cookie; claimed names cannot be picked by another device). Admin: release a name.
+- [x] 5 Participant join: code field, not-found/not-open pages, welcome, name claim per device, release.
 - [ ] 6 **Answer step.** Answer all questions (Markdown description collapsible), draft saved on
       the server, lock with "this is final" confirmation. Only locked data counts.
 - [ ] 7 **Prediction step.** Layout C of the requirements (one person per screen per question,

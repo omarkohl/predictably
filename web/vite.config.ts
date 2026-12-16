@@ -18,7 +18,6 @@ export default defineConfig({
   test: {
     include: ["src/**/*.test.{ts,tsx}"],
     environment: "node",
-    passWithNoTests: true,
     coverage: {
       provider: "v8",
       include: ["src/domain/**"],
