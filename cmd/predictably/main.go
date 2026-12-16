@@ -17,6 +17,7 @@ import (
 	"github.com/omarkohl/predictably/internal/app"
 	"github.com/omarkohl/predictably/internal/httpapi"
 	"github.com/omarkohl/predictably/internal/store"
+	"github.com/omarkohl/predictably/internal/system"
 	"github.com/omarkohl/predictably/internal/webui"
 )
 
@@ -49,6 +50,15 @@ func run(ctx context.Context, getenv func(string) string, logger *slog.Logger) e
 		}
 	}()
 
+	a, err := app.New(ctx, app.Config{
+		Store:         s,
+		Clock:         system.Clock{},
+		Random:        system.Random{},
+		AdminPassword: cfg.adminPassword,
+	})
+	if err != nil {
+		return fmt.Errorf("start app: %w", err)
+	}
 	web, err := webui.FS()
 	if err != nil {
 		return fmt.Errorf("load web app: %w", err)
@@ -56,7 +66,7 @@ func run(ctx context.Context, getenv func(string) string, logger *slog.Logger) e
 
 	srv := &http.Server{
 		Addr:              net.JoinHostPort("", strconv.Itoa(cfg.port)),
-		Handler:           httpapi.New(app.New(s), logger, web),
+		Handler:           httpapi.New(a, logger, web),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,

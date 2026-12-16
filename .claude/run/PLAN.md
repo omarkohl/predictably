@@ -22,9 +22,7 @@ Rules for every step:
 - [x] 1a Backend skeleton: Go module, layers, SQLite store with migrations, health, lint rules, ADRs 0001–0003.
 - [x] 1b Frontend skeleton: web/ (React, Vite, TS strict, Tailwind, ESLint, Prettier, Vitest, depcruise), SPA served by Go, tygo types, Playwright smoke test, make dev.
 - [x] 1c CI (one job per make target), Dockerfile, release workflow (GHCR, E2E on the image), Dependabot, CHANGELOG, README.
-- [ ] 2 **Admin login.** Login form, constant-time password check, signed session cookie, logout.
-      Authorization in `internal/app`. Invariant test: every `/api/admin/*` route refuses a request
-      without the admin cookie.
+- [x] 2 Admin login: `/admin` form, HMAC-signed 30-day cookie, logout, admin-route invariant test, react-router.
 - [ ] 3 **Sessions: create and list.** Admin home (sessions newest first, state, date). Create a
       Draft session: title, questions (title, optional Markdown description, 2–8 options, fixed
       order), person names. Edit everything while Draft. Unique short code (unambiguous alphabet,

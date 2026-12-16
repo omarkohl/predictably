@@ -4,15 +4,39 @@ package app
 
 import (
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
 	"fmt"
 )
 
-type App struct {
-	store Store
+type Config struct {
+	Store         Store
+	Clock         Clock
+	Random        Random
+	AdminPassword string
 }
 
-func New(store Store) *App {
-	return &App{store: store}
+type App struct {
+	store         Store
+	clock         Clock
+	adminPassword [sha256.Size]byte
+	sessionKey    []byte
+}
+
+func New(ctx context.Context, cfg Config) (*App, error) {
+	secret, err := cfg.Store.Secret(ctx, "admin-session", cfg.Random.Bytes(32))
+	if err != nil {
+		return nil, fmt.Errorf("admin session secret: %w", err)
+	}
+	// Keying the cookies with the password too logs every admin out when it changes.
+	mac := hmac.New(sha256.New, secret)
+	mac.Write([]byte(cfg.AdminPassword))
+	return &App{
+		store:         cfg.Store,
+		clock:         cfg.Clock,
+		adminPassword: sha256.Sum256([]byte(cfg.AdminPassword)),
+		sessionKey:    mac.Sum(nil),
+	}, nil
 }
 
 func (a *App) Health(ctx context.Context) error {

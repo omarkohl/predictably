@@ -92,6 +92,10 @@ linters:
     rules:
       - path: ^(cmd/|internal/system/)
         linters: [forbidigo]
+      # Tests send forged cookies and passwords on purpose.
+      - path: _test\.go$
+        linters: [gosec]
+        text: "G117|G124"
 
 formatters:
   enable:
