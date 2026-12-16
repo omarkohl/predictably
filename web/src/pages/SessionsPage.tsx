@@ -4,14 +4,8 @@ import { Link, useNavigate } from "react-router";
 import { deleteSession, duplicateSession, listSessions } from "../api/client";
 import type { SessionSummary } from "../api/types.gen";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { stateLabel } from "../components/sessionStates";
 import { failureMessage, useAdmin } from "./adminContext";
-
-const stateLabels: Record<string, { label: string; style: string }> = {
-  draft: { label: "Draft", style: "bg-slate-100 text-slate-700" },
-  open: { label: "Open", style: "bg-green-100 text-green-800" },
-  ended: { label: "Ended", style: "bg-amber-100 text-amber-800" },
-  revealed: { label: "Revealed", style: "bg-indigo-100 text-indigo-800" },
-};
 
 function plural(n: number, word: string): string {
   return `${String(n)} ${word}${n === 1 ? "" : "s"}`;
@@ -104,7 +98,7 @@ export function SessionsPage() {
       {sessions !== null && sessions.length > 0 && (
         <ul className="flex flex-col gap-3">
           {sessions.map((s) => {
-            const state = stateLabels[s.state] ?? { label: s.state, style: "bg-slate-100" };
+            const state = stateLabel(s.state);
             return (
               <li key={s.code} className="rounded-xl border border-slate-200 p-4">
                 <div className="flex items-start justify-between gap-3">

@@ -31,6 +31,7 @@ export interface Session {
   title: string;
   state: string;
   createdAt: string;
+  nextStates: string[];
   questions: Question[];
   persons: Person[];
 }
@@ -47,6 +48,10 @@ export interface Option {
 export interface Person {
   id: number /* int64 */;
   name: string;
+}
+export interface StateChange {
+  from: string;
+  state: string;
 }
 /**
  * An input item without an id is new; one with an id keeps its identity.

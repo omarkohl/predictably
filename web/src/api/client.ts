@@ -5,6 +5,7 @@ import type {
   SessionInput,
   SessionList,
   SessionSummary,
+  StateChange,
 } from "./types.gen";
 
 export class NotLoggedInError extends Error {
@@ -113,5 +114,11 @@ export async function deleteSession(code: string): Promise<void> {
 
 export async function duplicateSession(code: string): Promise<Session> {
   const res = await admin("POST", `${sessionPath(code)}/duplicate`);
+  return (await res.json()) as Session;
+}
+
+export async function changeState(code: string, from: string, state: string): Promise<Session> {
+  const request: StateChange = { from, state };
+  const res = await admin("POST", `${sessionPath(code)}/state`, request);
   return (await res.json()) as Session;
 }

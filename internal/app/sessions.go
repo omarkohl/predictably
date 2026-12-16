@@ -57,6 +57,19 @@ func (a *App) UpdateSession(ctx context.Context, token, code string, input domai
 	return s, nil
 }
 
+func (a *App) ChangeState(ctx context.Context, token, code string, from, to domain.State) (domain.Session, error) {
+	if err := a.requireAdmin(token); err != nil {
+		return domain.Session{}, err
+	}
+	s, err := a.store.UpdateSession(ctx, code, func(current domain.Session) (domain.Session, error) {
+		return domain.ChangeState(current, from, to)
+	})
+	if err != nil {
+		return domain.Session{}, fmt.Errorf("change state of session %s: %w", code, err)
+	}
+	return s, nil
+}
+
 func (a *App) DeleteSession(ctx context.Context, token, code string) error {
 	if err := a.requireAdmin(token); err != nil {
 		return err

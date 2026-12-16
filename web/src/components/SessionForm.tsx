@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type SyntheticEvent } from "react";
 
 import type { Session, SessionInput } from "../api/types.gen";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { Icon } from "./icons";
 
 const minOptions = 2;
@@ -121,7 +122,7 @@ function blockSubmitOnEnter(event: KeyboardEvent) {
 }
 
 const inputStyle =
-  "h-11 min-w-0 rounded-lg border border-slate-300 px-3 text-base focus:border-indigo-600 focus:outline-none";
+  "h-11 min-w-0 rounded-lg border border-slate-300 px-3 text-base focus:border-indigo-600 focus:outline-none disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-700";
 const secondaryButton =
   "h-11 rounded-lg border border-slate-300 px-4 font-medium text-slate-700 disabled:opacity-50";
 
@@ -152,22 +153,43 @@ function IconButton({
   );
 }
 
+/** "structure": an open session, only text and persons change. "all": nothing changes. */
+export type FormLock = "none" | "structure" | "all";
+
 interface Props {
   initial: SessionDraft;
+  lock?: FormLock;
+  onDirtyChange?: (dirty: boolean) => void;
   submitLabel: string;
   busyLabel: string;
   /** Resolves to the message to show, or null when there is nothing to show. */
   onSubmit: (input: SessionInput) => Promise<string | null>;
 }
 
-export function SessionForm({ initial, submitLabel, busyLabel, onSubmit }: Props) {
+export function SessionForm({
+  initial,
+  lock = "none",
+  onDirtyChange,
+  submitLabel,
+  busyLabel,
+  onSubmit,
+}: Props) {
   const prefix = useId();
   const [draft, setDraft] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [newName, setNewName] = useState("");
   const [nameError, setNameError] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<PersonDraft | null>(null);
   const focusAfterRender = useRef<string | null>(null);
+  const structureLocked = lock !== "none";
+  const readOnly = lock === "all";
+  const dirty =
+    newName.trim() !== "" || JSON.stringify(toInput(draft)) !== JSON.stringify(toInput(initial));
+
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
 
   useEffect(() => {
     if (focusAfterRender.current !== null) {
@@ -215,6 +237,11 @@ export function SessionForm({ initial, submitLabel, busyLabel, onSubmit }: Props
     setNameError(null);
   }
 
+  function removePerson(key: string) {
+    setDraft((d) => ({ ...d, persons: d.persons.filter((x) => x.key !== key) }));
+    focusAfterRender.current = `${prefix}-new-person`;
+  }
+
   async function submit(event: SyntheticEvent) {
     event.preventDefault();
     setBusy(true);
@@ -233,153 +260,192 @@ export function SessionForm({ initial, submitLabel, busyLabel, onSubmit }: Props
       }}
       className="flex flex-col gap-6"
     >
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor={`${prefix}-title`} className="font-medium">
-          Session title
-        </label>
-        <input
-          id={`${prefix}-title`}
-          required
-          maxLength={120}
-          value={draft.title}
-          onChange={(e) => {
-            setDraft((d) => ({ ...d, title: e.target.value }));
-          }}
-          onKeyDown={blockSubmitOnEnter}
-          className={`${inputStyle} text-lg`}
-        />
-      </div>
-
-      <section className="flex flex-col gap-3" aria-labelledby={`${prefix}-questions`}>
-        <h2 id={`${prefix}-questions`} className="text-xl font-bold">
-          Questions
-        </h2>
-        {draft.questions.map((q, index) => (
-          <QuestionEditor
-            key={q.key}
-            question={q}
-            number={index + 1}
-            count={draft.questions.length}
-            id={(part) => id(q.key, part)}
-            optionID={(o, part) => id(o.key, part)}
-            onChange={(change) => {
-              setQuestion(q.key, change);
+      <fieldset disabled={readOnly} className="flex min-w-0 flex-col gap-6">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={`${prefix}-title`} className="font-medium">
+            Session title
+          </label>
+          <input
+            id={`${prefix}-title`}
+            required
+            maxLength={120}
+            value={draft.title}
+            onChange={(e) => {
+              setDraft((d) => ({ ...d, title: e.target.value }));
             }}
-            onMove={(delta) => {
-              moveQuestion(index, delta);
-            }}
-            onRemove={() => {
-              removeQuestion(q.key);
-            }}
-            focusAfterRender={(target) => {
-              focusAfterRender.current = target;
-            }}
+            onKeyDown={blockSubmitOnEnter}
+            className={`${inputStyle} text-lg`}
           />
-        ))}
-        <button
-          id={`${prefix}-add-question`}
-          type="button"
-          onClick={addQuestion}
-          className={`${secondaryButton} border-dashed`}
-        >
-          Add question
-        </button>
-      </section>
-
-      <section className="flex flex-col gap-3" aria-labelledby={`${prefix}-persons`}>
-        <div>
-          <h2 id={`${prefix}-persons`} className="text-xl font-bold">
-            Persons <span className="font-normal text-slate-500">({draft.persons.length})</span>
-          </h2>
-          <p className="text-sm text-slate-600">
-            Everyone who takes part, you too if you play along.
-          </p>
         </div>
-        {draft.persons.length > 0 && (
-          <ul className="flex flex-col gap-2">
-            {draft.persons.map((p, index) => (
-              <li key={p.key} className="flex items-center gap-1.5">
+
+        <section className="flex flex-col gap-3" aria-labelledby={`${prefix}-questions`}>
+          <h2 id={`${prefix}-questions`} className="text-xl font-bold">
+            Questions
+          </h2>
+          {lock === "structure" && (
+            <p className="text-sm text-slate-600">
+              The session is open, so you can fix the wording but not add, remove or reorder
+              questions and options. To change them, duplicate the session.
+            </p>
+          )}
+          {draft.questions.map((q, index) => (
+            <QuestionEditor
+              key={q.key}
+              question={q}
+              number={index + 1}
+              count={draft.questions.length}
+              structureLocked={structureLocked}
+              readOnly={readOnly}
+              id={(part) => id(q.key, part)}
+              optionID={(o, part) => id(o.key, part)}
+              onChange={(change) => {
+                setQuestion(q.key, change);
+              }}
+              onMove={(delta) => {
+                moveQuestion(index, delta);
+              }}
+              onRemove={() => {
+                removeQuestion(q.key);
+              }}
+              focusAfterRender={(target) => {
+                focusAfterRender.current = target;
+              }}
+            />
+          ))}
+          {!structureLocked && (
+            <button
+              id={`${prefix}-add-question`}
+              type="button"
+              onClick={addQuestion}
+              className={`${secondaryButton} border-dashed`}
+            >
+              Add question
+            </button>
+          )}
+        </section>
+
+        <section className="flex flex-col gap-3" aria-labelledby={`${prefix}-persons`}>
+          <div>
+            <h2 id={`${prefix}-persons`} className="text-xl font-bold">
+              Persons <span className="font-normal text-slate-500">({draft.persons.length})</span>
+            </h2>
+            <p className="text-sm text-slate-600">
+              Everyone who takes part, you too if you play along.
+            </p>
+          </div>
+          {draft.persons.length > 0 && (
+            <ul className="flex flex-col gap-2">
+              {draft.persons.map((p, index) => (
+                <li key={p.key} className="flex items-center gap-1.5">
+                  <input
+                    aria-label={`Person ${String(index + 1)}`}
+                    required
+                    maxLength={50}
+                    value={p.name}
+                    onChange={(e) => {
+                      const name = e.target.value;
+                      setDraft((d) => ({
+                        ...d,
+                        persons: d.persons.map((x) => (x.key === p.key ? { ...x, name } : x)),
+                      }));
+                    }}
+                    onKeyDown={blockSubmitOnEnter}
+                    className={`${inputStyle} flex-1`}
+                  />
+                  {!readOnly && (
+                    <IconButton
+                      id={id(p.key, "remove")}
+                      label={`Remove ${p.name.trim() === "" ? `person ${String(index + 1)}` : p.name.trim()}`}
+                      icon="remove"
+                      onClick={() => {
+                        if (lock === "structure" && p.id !== undefined) {
+                          setRemoving(p);
+                        } else {
+                          removePerson(p.key);
+                        }
+                      }}
+                    />
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          {!readOnly && (
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor={`${prefix}-new-person`} className="font-medium">
+                Add a person
+              </label>
+              <div className="flex gap-2">
                 <input
-                  aria-label={`Person ${String(index + 1)}`}
-                  required
+                  id={`${prefix}-new-person`}
                   maxLength={50}
-                  value={p.name}
+                  autoComplete="off"
+                  enterKeyHint="enter"
+                  placeholder="Name"
+                  value={newName}
                   onChange={(e) => {
-                    const name = e.target.value;
-                    setDraft((d) => ({
-                      ...d,
-                      persons: d.persons.map((x) => (x.key === p.key ? { ...x, name } : x)),
-                    }));
+                    setNewName(e.target.value);
+                    setNameError(null);
                   }}
-                  onKeyDown={blockSubmitOnEnter}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      addPerson();
+                    }
+                  }}
+                  aria-describedby={nameError === null ? undefined : `${prefix}-name-error`}
                   className={`${inputStyle} flex-1`}
                 />
-                <IconButton
-                  id={id(p.key, "remove")}
-                  label={`Remove ${p.name.trim() === "" ? `person ${String(index + 1)}` : p.name.trim()}`}
-                  icon="remove"
-                  onClick={() => {
-                    setDraft((d) => ({ ...d, persons: d.persons.filter((x) => x.key !== p.key) }));
-                    focusAfterRender.current = `${prefix}-new-person`;
-                  }}
-                />
-              </li>
-            ))}
-          </ul>
-        )}
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor={`${prefix}-new-person`} className="font-medium">
-            Add a person
-          </label>
-          <div className="flex gap-2">
-            <input
-              id={`${prefix}-new-person`}
-              maxLength={50}
-              autoComplete="off"
-              enterKeyHint="enter"
-              placeholder="Name"
-              value={newName}
-              onChange={(e) => {
-                setNewName(e.target.value);
-                setNameError(null);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  addPerson();
-                }
-              }}
-              aria-describedby={nameError === null ? undefined : `${prefix}-name-error`}
-              className={`${inputStyle} flex-1`}
-            />
-            <button type="button" onClick={addPerson} className={secondaryButton}>
-              Add
-            </button>
-          </div>
-          <p
-            id={`${prefix}-name-error`}
-            aria-live="polite"
-            className="text-sm font-medium text-red-700 empty:hidden"
-          >
-            {nameError}
-          </p>
-        </div>
-      </section>
+                <button type="button" onClick={addPerson} className={secondaryButton}>
+                  Add
+                </button>
+              </div>
+              <p
+                id={`${prefix}-name-error`}
+                aria-live="polite"
+                className="text-sm font-medium text-red-700 empty:hidden"
+              >
+                {nameError}
+              </p>
+            </div>
+          )}
+        </section>
+      </fieldset>
 
-      <div className="sticky bottom-0 -mx-4 flex flex-col gap-2 border-t border-slate-200 bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
-        {error !== null && (
-          <p role="alert" className="font-medium text-red-700">
-            {error}
-          </p>
-        )}
-        <button
-          type="submit"
-          disabled={busy}
-          className="h-12 rounded-lg bg-indigo-600 text-lg font-semibold text-white disabled:opacity-60"
+      {!readOnly && (
+        <div className="sticky bottom-0 -mx-4 flex flex-col gap-2 border-t border-slate-200 bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
+          {error !== null && (
+            <p role="alert" className="font-medium text-red-700">
+              {error}
+            </p>
+          )}
+          <button
+            type="submit"
+            disabled={busy}
+            className="h-12 rounded-lg bg-indigo-600 text-lg font-semibold text-white disabled:opacity-60"
+          >
+            {busy ? busyLabel : submitLabel}
+          </button>
+        </div>
+      )}
+      {removing !== null && (
+        <ConfirmDialog
+          title={`Remove ${removing.name}?`}
+          confirmLabel={`Remove ${removing.name}`}
+          busy={false}
+          error={null}
+          onConfirm={() => {
+            removePerson(removing.key);
+            setRemoving(null);
+          }}
+          onCancel={() => {
+            setRemoving(null);
+          }}
         >
-          {busy ? busyLabel : submitLabel}
-        </button>
-      </div>
+          When you save, {removing.name}’s answers and predictions, and everyone’s predictions about{" "}
+          {removing.name}, are deleted. This cannot be undone.
+        </ConfirmDialog>
+      )}
     </form>
   );
 }
@@ -388,6 +454,8 @@ function QuestionEditor({
   question: q,
   number,
   count,
+  structureLocked,
+  readOnly,
   id,
   optionID,
   onChange,
@@ -398,6 +466,8 @@ function QuestionEditor({
   question: QuestionDraft;
   number: number;
   count: number;
+  structureLocked: boolean;
+  readOnly: boolean;
   id: (part: string) => string;
   optionID: (o: OptionDraft, part: string) => string;
   onChange: (change: (q: QuestionDraft) => QuestionDraft) => void;
@@ -444,7 +514,7 @@ function QuestionEditor({
         <h3 id={id("heading")} className="font-semibold text-slate-700">
           Question {n}
         </h3>
-        {confirmingRemoval ? (
+        {structureLocked ? null : confirmingRemoval ? (
           <div className="flex items-center gap-2">
             <span className="text-sm text-slate-700">Remove it?</span>
             <button
@@ -542,23 +612,27 @@ function QuestionEditor({
           </p>
         </div>
       ) : (
-        <button
-          type="button"
-          onClick={() => {
-            onChange((x) => ({ ...x, showDescription: true }));
-            focusAfterRender(id("description"));
-          }}
-          className="self-start py-2 font-medium text-indigo-700"
-        >
-          Add description
-        </button>
+        !readOnly && (
+          <button
+            type="button"
+            onClick={() => {
+              onChange((x) => ({ ...x, showDescription: true }));
+              focusAfterRender(id("description"));
+            }}
+            className="self-start py-2 font-medium text-indigo-700"
+          >
+            Add description
+          </button>
+        )
       )}
 
       <div className="flex flex-col gap-2">
         <p className="font-medium" id={id("options")}>
           Options{" "}
           <span className="text-sm font-normal text-slate-500">
-            ({minOptions}–{maxOptions}, shown in this order)
+            {structureLocked
+              ? "(shown in this order)"
+              : `(${String(minOptions)}–${String(maxOptions)}, shown in this order)`}
           </span>
         </p>
         <ol className="flex flex-col gap-2" aria-labelledby={id("options")}>
@@ -588,47 +662,55 @@ function QuestionEditor({
                   }}
                   className={`${inputStyle} mr-1 flex-1 bg-white`}
                 />
-                <IconButton
-                  id={optionID(o, "up")}
-                  label={`Move option ${String(index + 1)} up`}
-                  icon="up"
-                  disabled={index === 0}
-                  onClick={() => {
-                    moveOption(index, -1);
-                  }}
-                />
-                <IconButton
-                  id={optionID(o, "down")}
-                  label={`Move option ${String(index + 1)} down`}
-                  icon="down"
-                  disabled={index === q.options.length - 1}
-                  onClick={() => {
-                    moveOption(index, 1);
-                  }}
-                />
-                <IconButton
-                  id={optionID(o, "remove")}
-                  label={`Remove option ${String(index + 1)}`}
-                  icon="remove"
-                  disabled={q.options.length <= minOptions}
-                  onClick={() => {
-                    setOptions((options) => options.filter((x) => x.key !== o.key));
-                    focusAfterRender(id("add-option"));
-                  }}
-                />
+                {!structureLocked && (
+                  <>
+                    <IconButton
+                      id={optionID(o, "up")}
+                      label={`Move option ${String(index + 1)} up`}
+                      icon="up"
+                      disabled={index === 0}
+                      onClick={() => {
+                        moveOption(index, -1);
+                      }}
+                    />
+                    <IconButton
+                      id={optionID(o, "down")}
+                      label={`Move option ${String(index + 1)} down`}
+                      icon="down"
+                      disabled={index === q.options.length - 1}
+                      onClick={() => {
+                        moveOption(index, 1);
+                      }}
+                    />
+                    <IconButton
+                      id={optionID(o, "remove")}
+                      label={`Remove option ${String(index + 1)}`}
+                      icon="remove"
+                      disabled={q.options.length <= minOptions}
+                      onClick={() => {
+                        setOptions((options) => options.filter((x) => x.key !== o.key));
+                        focusAfterRender(id("add-option"));
+                      }}
+                    />
+                  </>
+                )}
               </li>
             );
           })}
         </ol>
-        <button
-          id={id("add-option")}
-          type="button"
-          disabled={q.options.length >= maxOptions}
-          onClick={addOption}
-          className={`${secondaryButton} self-start border-dashed bg-white`}
-        >
-          {q.options.length >= maxOptions ? `${String(maxOptions)} options at most` : "Add option"}
-        </button>
+        {!structureLocked && (
+          <button
+            id={id("add-option")}
+            type="button"
+            disabled={q.options.length >= maxOptions}
+            onClick={addOption}
+            className={`${secondaryButton} self-start border-dashed bg-white`}
+          >
+            {q.options.length >= maxOptions
+              ? `${String(maxOptions)} options at most`
+              : "Add option"}
+          </button>
+        )}
       </div>
     </div>
   );

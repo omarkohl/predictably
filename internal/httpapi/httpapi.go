@@ -52,6 +52,7 @@ func (s *server) routes() []route {
 		{"PUT /api/admin/sessions/{code}", s.updateSession},
 		{"DELETE /api/admin/sessions/{code}", s.deleteSession},
 		{"POST /api/admin/sessions/{code}/duplicate", s.duplicateSession},
+		{"POST /api/admin/sessions/{code}/state", s.changeState},
 	}
 }
 
@@ -94,6 +95,8 @@ func (s *server) writeError(w http.ResponseWriter, err error) {
 		s.writeJSON(w, http.StatusNotFound, ErrorResponse{Error: app.ErrNotFound.Error()})
 	case errors.Is(err, domain.ErrNotEditable):
 		s.writeJSON(w, http.StatusConflict, ErrorResponse{Error: domain.ErrNotEditable.Error()})
+	case errors.Is(err, domain.ErrStateChange):
+		s.writeJSON(w, http.StatusConflict, ErrorResponse{Error: domain.ErrStateChange.Error()})
 	case errors.As(err, new(domain.InvalidError)):
 		s.writeJSON(w, http.StatusBadRequest, ErrorResponse{Error: invalidMessage(err)})
 	default:

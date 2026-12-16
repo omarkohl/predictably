@@ -4,6 +4,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -65,7 +66,33 @@ const (
 	duplicateTitleEnd = " (copy)"
 )
 
-var ErrNotEditable = errors.New("only a draft session can be edited")
+var (
+	ErrNotEditable = errors.New("only a draft or open session can be edited")
+	ErrStateChange = errors.New("the session cannot change to that state now")
+)
+
+var transitions = map[State][]State{
+	StateDraft:    {StateOpen},
+	StateOpen:     {StateEnded},
+	StateEnded:    {StateOpen, StateRevealed},
+	StateRevealed: {StateEnded},
+}
+
+func NextStates(from State) []State {
+	return slices.Clone(transitions[from])
+}
+
+// from is the state the admin saw, so a stale page cannot make a different move.
+func ChangeState(s Session, from, to State) (Session, error) {
+	if _, known := transitions[to]; !known {
+		return Session{}, invalid("There is no session state %q.", to)
+	}
+	if s.State != from || !slices.Contains(transitions[s.State], to) {
+		return Session{}, ErrStateChange
+	}
+	s.State = to
+	return s, nil
+}
 
 // InvalidError says in words the admin understands what to fix.
 type InvalidError struct {
@@ -185,7 +212,13 @@ func checkText(text string, limit int, missing, subject string) error {
 // Edit applies input to current. Items with an ID keep their identity, so
 // later data (answers, claims) stays attached; items without one are new.
 func Edit(current, input Session) (Session, error) {
-	if current.State != StateDraft {
+	switch current.State {
+	case StateDraft:
+	case StateOpen:
+		if !sameStructure(current, input) {
+			return Session{}, errStructureLocked
+		}
+	case StateEnded, StateRevealed:
 		return Session{}, ErrNotEditable
 	}
 	options := map[int64]map[int64]bool{}
@@ -227,6 +260,30 @@ func Edit(current, input Session) (Session, error) {
 
 	input.ID, input.Code, input.State, input.CreatedAt = current.ID, current.Code, current.State, current.CreatedAt
 	return Normalize(input)
+}
+
+// Answers and predictions refer to the questions and options, so an open
+// session keeps them as they are.
+var errStructureLocked = InvalidError{
+	message: "While the session is open, questions and options can only be reworded. Duplicate the session to add, remove or reorder them.",
+}
+
+func sameStructure(current, input Session) bool {
+	if len(current.Questions) != len(input.Questions) {
+		return false
+	}
+	for i, q := range current.Questions {
+		in := input.Questions[i]
+		if in.ID != q.ID || len(in.Options) != len(q.Options) {
+			return false
+		}
+		for j, o := range q.Options {
+			if in.Options[j].ID != o.ID {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 func checkNewOptions(known map[int64]bool, options []Option) error {
