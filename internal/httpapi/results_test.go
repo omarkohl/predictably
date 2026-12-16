@@ -1,0 +1,136 @@
+package httpapi_test
+
+import (
+	"fmt"
+	"math"
+	"net/http"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/omarkohl/predictably/internal/httpapi"
+)
+
+func (g group) results(t *testing.T, phone *http.Cookie) (int, string) {
+	t.Helper()
+	var cookies []*http.Cookie
+	if phone != nil {
+		cookies = append(cookies, phone)
+	}
+	rec := send(t, g.env.handler, http.MethodGet, "/api/sessions/"+g.session.Code+"/results", "", cookies...)
+	return rec.Code, rec.Body.String()
+}
+
+func (g group) adminResults(t *testing.T) (int, string) {
+	t.Helper()
+	rec := send(t, g.env.handler, http.MethodGet, "/api/admin/sessions/"+g.session.Code+"/results", "", g.admin)
+	return rec.Code, rec.Body.String()
+}
+
+// scoredGroup: everyone answers the same; Ana predicts Ben right and leaves Cem
+// at uniform, Ben locks without setting anything, Cem never locks.
+func scoredGroup(t *testing.T) group {
+	t.Helper()
+	g := newGroup(t, "Ana", "Ben", "Cem")
+	g.lockAnswersOf(t, 0, 1, 2)
+	q1, q2 := g.session.Questions[0], g.session.Questions[1]
+	ben := g.id(1)
+	if status := g.lockPredictions(t, 0, []httpapi.Prediction{
+		{TargetID: ben, QuestionID: q1.ID, OptionID: q1.Options[0].ID, Probability: "100"},
+		{TargetID: ben, QuestionID: q2.ID, OptionID: q2.Options[1].ID, Probability: "100"},
+	}); status != http.StatusOK {
+		t.Fatalf("lock predictions of Ana: %d", status)
+	}
+	if status := g.lockPredictions(t, 1, nil); status != http.StatusOK {
+		t.Fatalf("lock predictions of Ben: %d", status)
+	}
+	if status := g.draft(t, 2, httpapi.PredictionDraft{
+		TargetID: g.id(0), QuestionID: q1.ID, Values: []httpapi.OptionValue{value(q1, 0, "100")},
+	}); status != http.StatusOK {
+		t.Fatalf("draft of Cem: %d", status)
+	}
+	return g
+}
+
+func TestNoResultsLeaveTheServerBeforeTheReveal(t *testing.T) {
+	g := scoredGroup(t)
+	check := func(stage string) {
+		t.Helper()
+		for i, phone := range append(slices.Clone(g.phones), nil) {
+			status, body := g.results(t, phone)
+			if status != http.StatusConflict || strings.Contains(body, "score") || strings.Contains(body, "Ben") {
+				t.Errorf("%s: results for phone %d = %d %s, want 409 without results", stage, i, status, body)
+			}
+		}
+		if status, body := g.adminResults(t); status != http.StatusConflict || strings.Contains(body, "score") {
+			t.Errorf("%s: admin results = %d %s, want 409 without results", stage, status, body)
+		}
+	}
+
+	check("open")
+	changeState(t, g.env.handler, g.admin, g.session.Code, "ended")
+	check("ended")
+	changeState(t, g.env.handler, g.admin, g.session.Code, "revealed")
+	if status, _ := g.results(t, g.phones[0]); status != http.StatusOK {
+		t.Errorf("revealed: results = %d, want 200", status)
+	}
+	if status, _ := g.adminResults(t); status != http.StatusOK {
+		t.Errorf("revealed: admin results = %d, want 200", status)
+	}
+	changeState(t, g.env.handler, g.admin, g.session.Code, "ended")
+	check("hidden again")
+}
+
+func near(a, b float64) bool {
+	return math.Abs(a-b) < 1e-9
+}
+
+func calls(cs []httpapi.ScoredCall) []string {
+	out := []string{}
+	for _, c := range cs {
+		out = append(out, fmt.Sprintf("%s/%s=%s %.0f%% %.4f", c.TargetName, c.QuestionTitle, c.Answer, c.Probability, c.Score))
+	}
+	return out
+}
+
+func TestAfterTheRevealEveryoneSeesTheRankingAndTheirOwnScore(t *testing.T) {
+	g := scoredGroup(t)
+	changeState(t, g.env.handler, g.admin, g.session.Code, "ended")
+	changeState(t, g.env.handler, g.admin, g.session.Code, "revealed")
+
+	rec := send(t, g.env.handler, http.MethodGet, "/api/sessions/"+g.session.Code+"/results", "", g.phones[0])
+	if rec.Code != http.StatusOK {
+		t.Fatalf("results: %d %s", rec.Code, rec.Body.String())
+	}
+	got := decode[httpapi.Results](t, rec)
+
+	if got.Title != "Newcomb night" || !near(got.Reference, 7.0/12) {
+		t.Errorf("title %q, reference %v, want Newcomb night, 7/12", got.Title, got.Reference)
+	}
+	ranking := []string{}
+	for _, r := range got.Ranking {
+		ranking = append(ranking, fmt.Sprintf("#%d %s %.4f", r.Rank, r.Name, r.Score))
+	}
+	if want := []string{"#1 Ana 0.2917", "#2 Ben 0.5833"}; !slices.Equal(ranking, want) {
+		t.Errorf("ranking = %v, want %v (Cem never locked)", ranking, want)
+	}
+	me := got.Me
+	if me.Name != "Ana" || !me.Scored || me.Rank != 1 || !near(me.Score, 7.0/24) {
+		t.Errorf("me = %+v, want Ana scored 7/24 at rank 1", me)
+	}
+	if want := []string{"Ben/One box or two?=One box 100% 0.0000", "Ben/Tea or coffee?=Coffee 100% 0.0000"}; !slices.Equal(calls(me.BestCalls), want) {
+		t.Errorf("best calls = %v, want %v", calls(me.BestCalls), want)
+	}
+	if want := []string{"Cem/Tea or coffee?=Coffee 33% 0.6667", "Cem/One box or two?=One box 50% 0.5000"}; !slices.Equal(calls(me.BiggestMisses), want) {
+		t.Errorf("biggest misses = %v, want %v", calls(me.BiggestMisses), want)
+	}
+
+	cem := decode[httpapi.Results](t, send(t, g.env.handler, http.MethodGet, "/api/sessions/"+g.session.Code+"/results", "", g.phones[2]))
+	if cem.Me.Name != "Cem" || cem.Me.Scored || len(cem.Me.BestCalls) != 0 {
+		t.Errorf("Cem's results = %+v, want Cem without a score", cem.Me)
+	}
+	stranger := decode[httpapi.Results](t, send(t, g.env.handler, http.MethodGet, "/api/sessions/"+g.session.Code+"/results", ""))
+	if stranger.Me.PersonID != 0 || len(stranger.Ranking) != 2 {
+		t.Errorf("results without a name = %+v, want the ranking and no own results", stranger)
+	}
+}

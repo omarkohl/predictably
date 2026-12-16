@@ -171,3 +171,42 @@ export interface PersonValues {
   predictions: Prediction[];
   predictionsLocked: boolean;
 }
+/**
+ * Results exist only once the session is revealed. Scores are Brier scores
+ * from 0 (best) to 2; Reference is the score of a uniform guess.
+ */
+export interface Results {
+  title: string;
+  reference: number /* float64 */;
+  ranking: RankedPerson[];
+  me: MyResults;
+}
+export interface RankedPerson {
+  personId: number /* int64 */;
+  name: string;
+  score: number /* float64 */;
+  rank: number /* int */;
+}
+/**
+ * MyResults is empty for a phone without a name. Rank and Score are set only
+ * when Scored.
+ */
+export interface MyResults {
+  personId: number /* int64 */;
+  name: string;
+  scored: boolean;
+  score: number /* float64 */;
+  rank: number /* int */;
+  biggestMisses: ScoredCall[];
+  bestCalls: ScoredCall[];
+}
+/**
+ * Probability is the percent given to the real answer.
+ */
+export interface ScoredCall {
+  targetName: string;
+  questionTitle: string;
+  answer: string;
+  probability: number /* float64 */;
+  score: number /* float64 */;
+}

@@ -7,6 +7,7 @@ import { ConfirmDialog } from "../components/ConfirmDialog";
 import { ParticipantFrame as Frame } from "../components/ParticipantFrame";
 import { AnswersLocked, AnswerStep } from "./AnswerStep";
 import { PredictionStep } from "./PredictionStep";
+import { ResultsPage } from "./ResultsPage";
 import { WaitingScreen } from "./WaitingScreen";
 
 const pollMs = 3000;
@@ -58,7 +59,8 @@ export function ParticipantPage() {
     };
   }, [code, attempt, setLoad]);
 
-  const live = load.kind === "ready" && load.session.state !== "revealed";
+  // Revealed is polled too: the host can hide the results again.
+  const live = load.kind === "ready";
   // After the first load, a failed poll keeps the last view: phones on patchy
   // wifi would otherwise lose an open dialog.
   const refreshQuietly = useCallback(() => {
@@ -208,15 +210,7 @@ export function ParticipantPage() {
   if (me !== undefined && session.state === "ended") {
     return <WaitingScreen session={session} />;
   }
-  if (me !== undefined) {
-    return (
-      <Frame title={session.title}>
-        <p className="break-words text-slate-600">{session.title}</p>
-        <h1 className="text-3xl font-bold tracking-tight">Hi {me.name}!</h1>
-        <p className="text-slate-700">The results are revealed. They will appear here.</p>
-      </Frame>
-    );
-  }
+  if (session.state === "revealed") return <ResultsPage session={session} />;
   if (session.state !== "open") {
     return (
       <Frame title={session.title}>

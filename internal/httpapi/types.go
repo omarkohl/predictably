@@ -178,3 +178,40 @@ type PersonValues struct {
 	Predictions       []Prediction `json:"predictions"`
 	PredictionsLocked bool         `json:"predictionsLocked"`
 }
+
+// Results exist only once the session is revealed. Scores are Brier scores
+// from 0 (best) to 2; Reference is the score of a uniform guess.
+type Results struct {
+	Title     string         `json:"title"`
+	Reference float64        `json:"reference"`
+	Ranking   []RankedPerson `json:"ranking"`
+	Me        MyResults      `json:"me"`
+}
+
+type RankedPerson struct {
+	PersonID int64   `json:"personId"`
+	Name     string  `json:"name"`
+	Score    float64 `json:"score"`
+	Rank     int     `json:"rank"`
+}
+
+// MyResults is empty for a phone without a name. Rank and Score are set only
+// when Scored.
+type MyResults struct {
+	PersonID      int64        `json:"personId"`
+	Name          string       `json:"name"`
+	Scored        bool         `json:"scored"`
+	Score         float64      `json:"score"`
+	Rank          int          `json:"rank"`
+	BiggestMisses []ScoredCall `json:"biggestMisses"`
+	BestCalls     []ScoredCall `json:"bestCalls"`
+}
+
+// Probability is the percent given to the real answer.
+type ScoredCall struct {
+	TargetName    string  `json:"targetName"`
+	QuestionTitle string  `json:"questionTitle"`
+	Answer        string  `json:"answer"`
+	Probability   float64 `json:"probability"`
+	Score         float64 `json:"score"`
+}

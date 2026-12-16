@@ -56,12 +56,14 @@ func (s *server) routes() []route {
 		{"POST /api/admin/sessions/{code}/release", s.releaseName},
 		{"GET /api/admin/sessions/{code}/overview", s.overview},
 		{"GET /api/admin/sessions/{code}/persons/{person}/values", s.personValues},
+		{"GET /api/admin/sessions/{code}/results", s.adminResults},
 		{"GET /api/sessions/{code}", s.participantSession},
 		{"POST /api/sessions/{code}/join", s.join},
 		{"POST /api/sessions/{code}/answer", s.saveAnswer},
 		{"POST /api/sessions/{code}/lock-answers", s.lockAnswers},
 		{"POST /api/sessions/{code}/prediction", s.savePredictionDraft},
 		{"POST /api/sessions/{code}/lock-predictions", s.lockPredictions},
+		{"GET /api/sessions/{code}/results", s.results},
 	}
 }
 
@@ -111,6 +113,8 @@ func (s *server) writeError(w http.ResponseWriter, err error) {
 		s.writeJSON(w, http.StatusConflict, ErrorResponse{Error: conflictMessage(err)})
 	case errors.Is(err, domain.ErrNotEditable):
 		s.writeJSON(w, http.StatusConflict, ErrorResponse{Error: domain.ErrNotEditable.Error()})
+	case errors.Is(err, app.ErrNotRevealed):
+		s.writeJSON(w, http.StatusConflict, ErrorResponse{Error: app.ErrNotRevealed.Error()})
 	case errors.Is(err, domain.ErrStateChange):
 		s.writeJSON(w, http.StatusConflict, ErrorResponse{Error: domain.ErrStateChange.Error()})
 	case errors.As(err, new(domain.InvalidError)):
