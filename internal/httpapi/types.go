@@ -152,3 +152,29 @@ type OptionValue struct {
 type LockPredictionsRequest struct {
 	Predictions []Prediction `json:"predictions"`
 }
+
+// AdminOverview holds no answers or predictions: the admin asks for them per
+// person with PersonValues.
+type AdminOverview struct {
+	State   string           `json:"state"`
+	Persons []PersonProgress `json:"persons"`
+}
+
+// PredictedTargets counts the persons with at least one locked value, out of
+// the Targets this person can predict now.
+type PersonProgress struct {
+	ID               int64  `json:"id"`
+	Name             string `json:"name"`
+	Claimed          bool   `json:"claimed"`
+	Answered         bool   `json:"answered"`
+	Predicted        bool   `json:"predicted"`
+	PredictedTargets int    `json:"predictedTargets"`
+	Targets          int    `json:"targets"`
+}
+
+type PersonValues struct {
+	Answers           []Answer     `json:"answers"`
+	AnswersLocked     bool         `json:"answersLocked"`
+	Predictions       []Prediction `json:"predictions"`
+	PredictionsLocked bool         `json:"predictionsLocked"`
+}

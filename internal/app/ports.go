@@ -40,4 +40,8 @@ type Store interface {
 	// or none if no person has that device.
 	UpdatePredictions(ctx context.Context, code, device string,
 		change func(domain.Session, domain.Predictions) (domain.Predictions, error)) (domain.Session, domain.Predictions, error)
+	// SessionPredictions maps every person of the session to their predictions.
+	SessionPredictions(ctx context.Context, code string) (domain.Session, map[int64]domain.Predictions, error)
+	UpdateSessionPredictions(ctx context.Context, code string,
+		change func(domain.Session, map[int64]domain.Predictions) (domain.Session, map[int64]domain.Predictions, error)) (domain.Session, error)
 }

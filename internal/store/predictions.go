@@ -110,3 +110,82 @@ func writePredictions(ctx context.Context, q querier, personID int64, current, n
 	}
 	return exec(ctx, q, "UPDATE person SET predictions_locked_at = ? WHERE id = ?", locked, personID)
 }
+
+// SessionPredictions reads the session and everyone's predictions in one
+// transaction, so the counts match the checks.
+func (s *Store) SessionPredictions(ctx context.Context, code string) (domain.Session, map[int64]domain.Predictions, error) {
+	var session domain.Session
+	var all map[int64]domain.Predictions
+	err := s.inTx(ctx, func(tx *sql.Tx) error {
+		var err error
+		if session, err = loadSession(ctx, tx, code); err != nil {
+			return err
+		}
+		all, err = loadAllPredictions(ctx, tx, session)
+		return err
+	})
+	if err != nil {
+		return domain.Session{}, nil, err
+	}
+	return session, all, nil
+}
+
+func (s *Store) UpdateSessionPredictions(ctx context.Context, code string,
+	change func(domain.Session, map[int64]domain.Predictions) (domain.Session, map[int64]domain.Predictions, error),
+) (domain.Session, error) {
+	var updated domain.Session
+	err := s.inTx(ctx, func(tx *sql.Tx) error {
+		current, err := loadSession(ctx, tx, code)
+		if err != nil {
+			return err
+		}
+		all, err := loadAllPredictions(ctx, tx, current)
+		if err != nil {
+			return err
+		}
+		copies := make(map[int64]domain.Predictions, len(all))
+		for id, p := range all {
+			copies[id] = copyPredictions(p)
+		}
+		next, nextAll, err := change(copyPersons(current), copies)
+		if err != nil {
+			return err
+		}
+		if err := writeSession(ctx, tx, current, next); err != nil {
+			return err
+		}
+		for _, p := range next.Persons {
+			if mine, ok := nextAll[p.ID]; ok && p.ID != 0 {
+				if err := writePredictions(ctx, tx, p.ID, all[p.ID], mine); err != nil {
+					return err
+				}
+			}
+		}
+		updated, err = loadSession(ctx, tx, code)
+		return err
+	})
+	return updated, err
+}
+
+func loadAllPredictions(ctx context.Context, q querier, session domain.Session) (map[int64]domain.Predictions, error) {
+	all := map[int64]domain.Predictions{}
+	for _, p := range session.Persons {
+		all[p.ID] = domain.Predictions{Values: map[domain.PredictionKey]string{}, LockedAt: p.PredictionsLockedAt}
+	}
+	err := scanEach(ctx, q, `SELECT pr.predictor_id, pr.target_id, pr.question_id, pr.option_id, pr.probability
+		FROM prediction pr JOIN person p ON p.id = pr.predictor_id WHERE p.session_id = ?`,
+		session.ID, func(rows *sql.Rows) error {
+			var predictor int64
+			var k domain.PredictionKey
+			var v string
+			if err := rows.Scan(&predictor, &k.Target, &k.Question, &k.Option, &v); err != nil {
+				return err //nolint:wrapcheck // scanEach wraps it
+			}
+			all[predictor].Values[k] = v
+			return nil
+		})
+	if err != nil {
+		return nil, err
+	}
+	return all, nil
+}

@@ -144,3 +144,30 @@ export interface OptionValue {
 export interface LockPredictionsRequest {
   predictions: Prediction[];
 }
+/**
+ * AdminOverview holds no answers or predictions: the admin asks for them per
+ * person with PersonValues.
+ */
+export interface AdminOverview {
+  state: string;
+  persons: PersonProgress[];
+}
+/**
+ * PredictedTargets counts the persons with at least one locked value, out of
+ * the Targets this person can predict now.
+ */
+export interface PersonProgress {
+  id: number /* int64 */;
+  name: string;
+  claimed: boolean;
+  answered: boolean;
+  predicted: boolean;
+  predictedTargets: number /* int */;
+  targets: number /* int */;
+}
+export interface PersonValues {
+  answers: Answer[];
+  answersLocked: boolean;
+  predictions: Prediction[];
+  predictionsLocked: boolean;
+}

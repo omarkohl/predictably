@@ -1,4 +1,5 @@
 import type {
+  AdminOverview,
   Answer,
   ErrorResponse,
   JoinRequest,
@@ -6,6 +7,7 @@ import type {
   LockPredictionsRequest,
   LoginRequest,
   ParticipantSession,
+  PersonValues,
   Prediction,
   PredictionDraft,
   ReleaseRequest,
@@ -161,6 +163,16 @@ export async function releaseName(code: string, personId: number): Promise<Sessi
   const request: ReleaseRequest = { personId };
   const res = await admin("POST", `${sessionPath(code)}/release`, request);
   return (await res.json()) as Session;
+}
+
+export async function getOverview(code: string): Promise<AdminOverview> {
+  const res = await admin("GET", `${sessionPath(code)}/overview`);
+  return (await res.json()) as AdminOverview;
+}
+
+export async function getPersonValues(code: string, personId: number): Promise<PersonValues> {
+  const res = await admin("GET", `${sessionPath(code)}/persons/${String(personId)}/values`);
+  return (await res.json()) as PersonValues;
 }
 
 function publicPath(code: string): string {
