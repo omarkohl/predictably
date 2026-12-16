@@ -17,8 +17,7 @@ Rules for every step:
 ## Steps
 
 - [x] 14 `make dev` seed data: `cmd/devseed` + `internal/devseed`, one session in each state.
-- [ ] 15 ADR 0004 scoring rules (engineering-principles §8 lists it among the first ADRs), and
-      tick the engineering-principles checklist where it holds.
+- [x] 15 ADR 0004 scoring rules; engineering-principles checklist ticked where it holds.
 
 ## Blocked
 

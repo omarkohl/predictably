@@ -1,6 +1,6 @@
 # Progress (older entries: jj history)
 
-Next: step 15.
+Next: none until the owner tags v0.1.0; then step 16 (PLAN.md "Blocked").
 
 ## Facts for later steps
 
@@ -32,7 +32,7 @@ Next: step 15.
   the copy adds `COPY --from=ca ca-bundle.crt` for node via `NODE_EXTRA_CA_CERTS` and over
   `/etc/ssl/certs/ca-certificates.crt` for go), then `make test-e2e-docker E2E_IMAGE=predictably:dev`.
 - CI-only: `vulncheck`, `audit`, `linkcheck` (network blocked here).
-- ADRs: 0001 tech stack, 0002 injected clock and randomness, 0003 polling. Scoring is
+- ADRs: 0001 tech stack, 0002 injected clock and randomness, 0003 polling, 0004 scoring. Scoring is
   `domain.Score` (`internal/domain`, `big.Rat`): Brier per prediction, mean per person, missing
   = uniform, reference = mean over questions of (k-1)/k, ties share a rank, predictability =
   mean score others got on a person; only locked data (`domain.LockedPredictions`).
