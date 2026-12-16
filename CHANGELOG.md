@@ -31,6 +31,6 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Live overview for the host**: the session page shows who has answered and
   predicted, updated every few seconds; one person's answers and predictions
   appear only when the host asks for them.
-- **Results**: after the reveal, participants see their score and rank against
-  a "no idea" guess, their best and worst calls, the group ranking, the most
-  predictable person and how everyone answered.
+- **Results**: after the reveal, participants see their score against a "no
+  idea" guess, best and worst calls, the ranking, the most predictable person,
+  and each person's answers and predictions.

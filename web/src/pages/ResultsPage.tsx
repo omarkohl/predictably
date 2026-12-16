@@ -1,9 +1,12 @@
 import { useEffect, useId, useState, type KeyboardEvent } from "react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 
 import { getResults } from "../api/client";
 import type { MyResults, ParticipantSession, Results, ScoredCall } from "../api/types.gen";
 import { ParticipantFrame } from "../components/ParticipantFrame";
 import { GroupTab } from "./GroupTab";
+import { PeopleTab } from "./PeopleTab";
+import { PersonPage } from "./PersonPage";
 import { percent, rankText, scaleMax, score, verdict } from "../domain/results";
 
 type Load = { kind: "loading" } | { kind: "failed" } | { kind: "ready"; results: Results };
@@ -16,10 +19,34 @@ const tabs = [
 
 type Tab = (typeof tabs)[number]["id"];
 
+// Tab and person live in the URL, so the browser's back button leaves a
+// person page for the tab it was opened from.
+function useResultsLocation() {
+  const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const tab = tabs.find((t) => t.id === params.get("tab"))?.id ?? "me";
+  const person = Number(params.get("person") ?? "") || undefined;
+  const from: unknown = (location.state as { from?: unknown } | null)?.from;
+  const opener = tabs.find((t) => t.id === from);
+  return {
+    tab,
+    person,
+    opener: opener ?? tabs[2],
+    setTab: (t: Tab) => {
+      setParams(t === "me" ? {} : { tab: t }, { replace: true });
+    },
+    back: () => {
+      if (opener) void navigate(-1);
+      else void navigate({ search: "?tab=people" }, { replace: true });
+    },
+  };
+}
+
 export function ResultsPage({ session }: { session: ParticipantSession }) {
   const [load, setLoad] = useState<Load>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
-  const [tab, setTab] = useState<Tab>("me");
+  const { tab, person, opener, setTab, back } = useResultsLocation();
   const ids = useId();
 
   useEffect(() => {
@@ -50,34 +77,36 @@ export function ResultsPage({ session }: { session: ParticipantSession }) {
   return (
     <ParticipantFrame title={`Results · ${session.title}`}>
       <p className="-mt-2 break-words text-slate-600">{session.title}</p>
-      <div
-        role="tablist"
-        aria-label="Results"
-        className="sticky top-0 z-10 -mx-4 grid grid-cols-3 gap-1 border-b border-slate-200 bg-white px-4 pt-2"
-      >
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            id={`${ids}-${t.id}-tab`}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.id}
-            aria-controls={`${ids}-${t.id}`}
-            tabIndex={tab === t.id ? 0 : -1}
-            onKeyDown={moveFocus}
-            onClick={() => {
-              setTab(t.id);
-            }}
-            className={`h-12 border-b-4 text-base font-semibold ${
-              tab === t.id
-                ? "border-indigo-600 text-indigo-700"
-                : "border-transparent text-slate-500"
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      {person === undefined && (
+        <div
+          role="tablist"
+          aria-label="Results"
+          className="sticky top-0 z-10 -mx-4 grid grid-cols-3 gap-1 border-b border-slate-200 bg-white px-4 pt-2"
+        >
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              id={`${ids}-${t.id}-tab`}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.id}
+              aria-controls={`${ids}-${t.id}`}
+              tabIndex={tab === t.id ? 0 : -1}
+              onKeyDown={moveFocus}
+              onClick={() => {
+                setTab(t.id);
+              }}
+              className={`h-12 border-b-4 text-base font-semibold ${
+                tab === t.id
+                  ? "border-indigo-600 text-indigo-700"
+                  : "border-transparent text-slate-500"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      )}
       {load.kind === "loading" && <p className="text-slate-600">Loading the results…</p>}
       {load.kind === "failed" && (
         <>
@@ -95,26 +124,38 @@ export function ResultsPage({ session }: { session: ParticipantSession }) {
           </button>
         </>
       )}
-      {tabs.map((t) => (
-        <div
-          key={t.id}
-          role="tabpanel"
-          id={`${ids}-${t.id}`}
-          aria-labelledby={`${ids}-${t.id}-tab`}
-          hidden={tab !== t.id}
-          className="flex flex-col gap-5"
-        >
-          {load.kind === "ready" && t.id === "me" && (
-            <MeTab results={load.results} session={session} />
-          )}
-          {load.kind === "ready" && t.id === "group" && (
-            <GroupTab results={load.results} meId={session.meId} />
-          )}
-          {load.kind === "ready" && t.id === "people" && (
-            <p className="text-slate-600">The persons' results will be shown here soon.</p>
-          )}
-        </div>
-      ))}
+      {person !== undefined && load.kind === "ready" && (
+        <PersonPage
+          key={person}
+          code={session.code}
+          personId={person}
+          results={load.results}
+          meId={session.meId}
+          backLabel={`Back to ${opener.label}`}
+          onBack={back}
+        />
+      )}
+      {person === undefined &&
+        tabs.map((t) => (
+          <div
+            key={t.id}
+            role="tabpanel"
+            id={`${ids}-${t.id}`}
+            aria-labelledby={`${ids}-${t.id}-tab`}
+            hidden={tab !== t.id}
+            className="flex flex-col gap-5"
+          >
+            {load.kind === "ready" && t.id === "me" && (
+              <MeTab results={load.results} session={session} />
+            )}
+            {load.kind === "ready" && t.id === "group" && (
+              <GroupTab results={load.results} meId={session.meId} />
+            )}
+            {load.kind === "ready" && t.id === "people" && (
+              <PeopleTab results={load.results} meId={session.meId} />
+            )}
+          </div>
+        ))}
     </ParticipantFrame>
   );
 }
@@ -130,26 +171,44 @@ function MeTab({ results, session }: { results: Results; session: ParticipantSes
   }
   if (!me.scored) {
     return (
-      <div className="flex flex-col gap-3 rounded-2xl bg-slate-100 p-5">
-        <p className="text-2xl font-bold">No score for you</p>
-        <p className="text-slate-700">
-          {session.predictionsLocked
-            ? "There was nobody for you to predict, so you have no score and are not ranked."
-            : "You did not lock your predictions, so you have no score and are not ranked."}
-        </p>
-        {session.answersLocked && (
-          <p className="text-slate-700">The others were still scored on how they predicted you.</p>
-        )}
-      </div>
+      <>
+        <div className="flex flex-col gap-3 rounded-2xl bg-slate-100 p-5">
+          <p className="text-2xl font-bold">No score for you</p>
+          <p className="text-slate-700">
+            {session.predictionsLocked
+              ? "There was nobody for you to predict, so you have no score and are not ranked."
+              : "You did not lock your predictions, so you have no score and are not ranked."}
+          </p>
+          {session.answersLocked && (
+            <p className="text-slate-700">
+              The others were still scored on how they predicted you.
+            </p>
+          )}
+        </div>
+        <AllMyPredictions personId={me.personId} />
+      </>
     );
   }
   return (
     <>
       <ScoreCard me={me} results={results} />
+      <AllMyPredictions personId={me.personId} />
       <Explanation reference={results.reference} />
       <Calls title="Best calls" tone="good" calls={me.bestCalls} />
       <Calls title="Biggest misses" tone="bad" calls={me.biggestMisses} />
     </>
+  );
+}
+
+function AllMyPredictions({ personId }: { personId: number }) {
+  return (
+    <Link
+      to={{ search: `?person=${String(personId)}` }}
+      state={{ from: "me" }}
+      className="flex h-12 items-center justify-center rounded-lg border border-indigo-600 font-semibold text-indigo-700"
+    >
+      All my predictions
+    </Link>
   );
 }
 

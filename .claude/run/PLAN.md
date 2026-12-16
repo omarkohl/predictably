@@ -33,10 +33,7 @@ Rules for every step:
 - [x] 9 Admin overview: live checks and "predicted N of M", "Show values" with the warning, end at any time.
 - [x] 10 Scoring (big.Rat Brier, ranking, reference, predictability), results API after Revealed only, results page with tabs and the Me tab.
 - [x] 11a Group tab: answer counts, ranking with the reference line, most/least predictable.
-- [ ] 11b **People tab and person page.** List sorted by rank with answers, rank and score; person
-      page with their answers, the group's mean probability on each real answer, and all their
-      predictions per question as distribution bars with the real answer marked and the Brier
-      score. Me tab button "All my predictions" opens the own person page.
+- [x] 11b People tab and person page (answers, group mean on each answer, all predictions), "All my predictions".
 - [ ] 11c **Admin results.** The admin session page shows the same results (tabs without Me) once
       Revealed, via the admin results route.
 - [ ] 12 **Beamer view.** `/<code>/screen`, no login. Before the reveal: title, large QR code

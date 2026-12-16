@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"net/http"
+	"net/http/httptest"
 	"slices"
 	"strings"
 	"testing"
@@ -64,6 +65,11 @@ func TestNoResultsLeaveTheServerBeforeTheReveal(t *testing.T) {
 		}
 		if status, body := g.adminResults(t); status != http.StatusConflict || strings.Contains(body, "score") {
 			t.Errorf("%s: admin results = %d %s, want 409 without results", stage, status, body)
+		}
+		for i := range g.phones {
+			if rec := g.personResults(t, g.id(i)); rec.Code != http.StatusConflict || strings.Contains(rec.Body.String(), "Ben") {
+				t.Errorf("%s: results of person %d = %d %s, want 409 without results", stage, i, rec.Code, rec.Body.String())
+			}
 		}
 	}
 
@@ -164,5 +170,88 @@ func TestTheGroupResultsShowAnswersRankingAndPredictability(t *testing.T) {
 	}
 	if len(got.Unranked) != 1 || got.Unranked[0].Name != "Cem" {
 		t.Errorf("unranked = %+v, want Cem", got.Unranked)
+	}
+}
+
+func revealedGroup(t *testing.T) group {
+	t.Helper()
+	g := scoredGroup(t)
+	changeState(t, g.env.handler, g.admin, g.session.Code, "ended")
+	changeState(t, g.env.handler, g.admin, g.session.Code, "revealed")
+	return g
+}
+
+func (g group) personResults(t *testing.T, personID int64) *httptest.ResponseRecorder {
+	t.Helper()
+	return send(t, g.env.handler, http.MethodGet, fmt.Sprintf("/api/sessions/%s/results/persons/%d", g.session.Code, personID), "")
+}
+
+func TestThePeopleAreListedByRankWithTheirAnswers(t *testing.T) {
+	g := revealedGroup(t)
+
+	got := decode[httpapi.Results](t, send(t, g.env.handler, http.MethodGet, "/api/sessions/"+g.session.Code+"/results", ""))
+
+	people := []string{}
+	for _, p := range got.People {
+		people = append(people, fmt.Sprintf("%s scored=%t #%d %.4f %v", p.Name, p.Scored, p.Rank, p.Score, p.Answers))
+	}
+	want := []string{
+		"Ana scored=true #1 0.2917 [One box Coffee]",
+		"Ben scored=true #2 0.5833 [One box Coffee]",
+		"Cem scored=false #0 0.0000 [One box Coffee]",
+	}
+	if !slices.Equal(people, want) {
+		t.Errorf("people = %v, want %v", people, want)
+	}
+}
+
+func TestAPersonsResultsShowTheirAnswersTheGroupsMeanAndAllTheirPredictions(t *testing.T) {
+	g := revealedGroup(t)
+
+	rec := g.personResults(t, g.id(0))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("person results: %d %s", rec.Code, rec.Body.String())
+	}
+	got := decode[httpapi.PersonResults](t, rec)
+
+	answers := []string{}
+	for _, a := range got.Answers {
+		answers = append(answers, fmt.Sprintf("%s=%s answered=%t predicted=%t %.1f%%", a.QuestionTitle, a.Answer, a.Answered, a.Predicted, a.GroupProbability))
+	}
+	if want := []string{
+		"One box or two?=One box answered=true predicted=true 50.0%",
+		"Tea or coffee?=Coffee answered=true predicted=true 33.3%",
+	}; got.Name != "Ana" || !slices.Equal(answers, want) {
+		t.Errorf("%s's answers = %v, want Ana's %v (only Ben's uniform guess counts)", got.Name, answers, want)
+	}
+	predictions := []string{}
+	for _, q := range got.Predictions {
+		for _, c := range q.Calls {
+			shares := []string{}
+			for _, o := range c.Options {
+				shares = append(shares, fmt.Sprintf("%s %.0f", o.Label, o.Probability))
+			}
+			predictions = append(predictions, fmt.Sprintf("%s/%s=%s %v %.4f", q.Title, c.TargetName, c.Answer, shares, c.Score))
+		}
+	}
+	if want := []string{
+		"One box or two?/Ben=One box [One box 100 Two boxes 0] 0.0000",
+		"One box or two?/Cem=One box [One box 50 Two boxes 50] 0.5000",
+		"Tea or coffee?/Ben=Coffee [Tea 0 Coffee 100 Neither 0] 0.0000",
+		"Tea or coffee?/Cem=Coffee [Tea 33 Coffee 33 Neither 33] 0.6667",
+	}; !slices.Equal(predictions, want) {
+		t.Errorf("predictions = %v, want %v", predictions, want)
+	}
+
+	cem := decode[httpapi.PersonResults](t, g.personResults(t, g.id(2)))
+	if len(cem.Predictions) != 0 || len(cem.Answers) != 2 || !near(cem.Answers[0].GroupProbability, 50) {
+		t.Errorf("Cem = %+v, want no predictions (never locked) and answers with the group's 50%%", cem)
+	}
+}
+
+func TestTheResultsOfAnUnknownPersonAreNotFound(t *testing.T) {
+	g := revealedGroup(t)
+	if rec := g.personResults(t, 999999); rec.Code != http.StatusNotFound {
+		t.Errorf("unknown person: %d, want 404", rec.Code)
 	}
 }

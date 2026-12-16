@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math/big"
+	"slices"
 
 	"github.com/omarkohl/predictably/internal/domain"
 )
@@ -20,6 +22,49 @@ type ResultsView struct {
 	// The extreme calls of MeID, worst first and best first.
 	Misses, Best []domain.Call
 	Counts       map[int64]map[int64]int
+	Answers      map[int64]map[int64]int64
+}
+
+// PersonResultsView has the locked answers of Person and the calls they made.
+type PersonResultsView struct {
+	Session       domain.Session
+	Person        domain.Person
+	Answers       map[int64]int64
+	Calls         []domain.Call
+	MeanOnAnswers map[int64]*big.Rat
+}
+
+func (a *App) PersonResults(ctx context.Context, code string, personID int64) (PersonResultsView, error) {
+	s, all, err := a.revealed(ctx, code)
+	if err != nil {
+		return PersonResultsView{}, err
+	}
+	i := slices.IndexFunc(s.Persons, func(p domain.Person) bool { return p.ID == personID })
+	if i < 0 {
+		return PersonResultsView{}, domain.ErrUnknownPerson
+	}
+	r := domain.Score(s, all)
+	v := PersonResultsView{
+		Session: s, Person: s.Persons[i], Answers: domain.LockedAnswers(s)[personID],
+		Calls: []domain.Call{}, MeanOnAnswers: domain.MeanOnAnswers(r.Calls, personID),
+	}
+	for _, c := range r.Calls {
+		if c.Predictor == personID {
+			v.Calls = append(v.Calls, c)
+		}
+	}
+	return v, nil
+}
+
+func (a *App) revealed(ctx context.Context, code string) (domain.Session, map[int64]domain.Predictions, error) {
+	s, all, err := a.store.SessionPredictions(ctx, code)
+	if err != nil {
+		return domain.Session{}, nil, fmt.Errorf("results of session %s: %w", code, err)
+	}
+	if s.State != domain.StateRevealed {
+		return domain.Session{}, nil, ErrNotRevealed
+	}
+	return s, all, nil
 }
 
 func (a *App) Results(ctx context.Context, code, deviceToken string) (ResultsView, error) {
@@ -34,14 +79,13 @@ func (a *App) AdminResults(ctx context.Context, token, code string) (ResultsView
 }
 
 func (a *App) results(ctx context.Context, code, device string) (ResultsView, error) {
-	s, all, err := a.store.SessionPredictions(ctx, code)
+	s, all, err := a.revealed(ctx, code)
 	if err != nil {
-		return ResultsView{}, fmt.Errorf("results of session %s: %w", code, err)
+		return ResultsView{}, err
 	}
-	if s.State != domain.StateRevealed {
-		return ResultsView{}, ErrNotRevealed
+	v := ResultsView{
+		Session: s, Results: domain.Score(s, all), Counts: domain.AnswerCounts(s), Answers: domain.LockedAnswers(s),
 	}
-	v := ResultsView{Session: s, Results: domain.Score(s, all), Counts: domain.AnswerCounts(s)}
 	if me, ok := s.PersonOf(device); ok {
 		v.MeID = me.ID
 		var mine []domain.Call
