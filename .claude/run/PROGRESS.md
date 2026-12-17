@@ -84,8 +84,8 @@ Next: no open step (16 is blocked). Step 16 waits for the v0.1.0 tag.
 - Login limit is global (not per IP: behind a proxy every request has the proxy's IP), so an
   attacker can block new admin logins for as long as the attack goes on (5 guesses a minute keep
   the sliding window full); existing admin cookies keep working. Implemented in step 21
-  (`app.tries`, shared with the code limit; a right password is not counted). Confirm this
-  trade-off.
+  (`app.tries`, shared with the code limit; a right password is not counted). Owner confirmed
+  it on 2026-12-03.
 - Export: JSON and CSV, any state, locked data only.
 
 ### Known limits (accepted, change if they matter)
