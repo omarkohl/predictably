@@ -118,9 +118,9 @@ A short guide for the host. Everything works on a phone.
    options (duplicate the session for that). If someone changes phone,
    **Release** their name so they can choose it again.
 5. **End.** Tap **End session** when everyone is done, or when time is up.
-   Only locked answers and predictions count; unlocked drafts are dropped. A
-   missing prediction counts as a "no idea" guess. **Reopen session** goes
-   back if you ended too early.
+   Only locked answers and predictions count; unlocked drafts are kept but do
+   not count, and come back if you reopen. A missing prediction counts as a
+   "no idea" guess. **Reopen session** goes back if you ended too early.
 6. **Reveal.** Tap **Reveal results**. Every phone shows the results, and the
    beamer shows the answers, the most predictable person and the ranking,
    page by page (arrow keys, a presenter remote, or the buttons). **Hide
