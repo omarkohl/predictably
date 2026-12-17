@@ -116,7 +116,7 @@ func seedSession(ctx context.Context, a *app.App, token string, p plan) error {
 		if g.answers == nil {
 			continue
 		}
-		if _, devices[i], err = a.Join(ctx, s.Code, "", s.Persons[i].ID); err != nil {
+		if _, devices[i], err = a.Join(ctx, s.Code, "", s.Persons[i].ID, ""); err != nil {
 			return fmt.Errorf("join as %s: %w", g.name, err)
 		}
 		if err := answer(ctx, a, s, devices[i], g); err != nil {

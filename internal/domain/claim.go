@@ -1,13 +1,24 @@
 package domain
 
-import "errors"
+import (
+	"crypto/subtle"
+	"encoding/binary"
+	"errors"
+	"fmt"
+)
 
 var (
 	ErrNotOpen       = errors.New("the session is not open")
 	ErrNameTaken     = errors.New("this name was already chosen on another device")
 	ErrAlreadyJoined = errors.New("this device already chose another name in this session")
 	ErrUnknownPerson = errors.New("person not found")
+	ErrCodeNeeded    = errors.New("this name was already chosen: enter its code to continue on this phone")
+	ErrWrongCode     = errors.New("this code is wrong")
 )
+
+func PersonalCode(random [8]byte) string {
+	return fmt.Sprintf("%04d", binary.LittleEndian.Uint64(random[:])%10000)
+}
 
 func (s Session) PersonOf(device string) (Person, bool) {
 	if device == "" {
@@ -21,7 +32,9 @@ func (s Session) PersonOf(device string) (Person, bool) {
 	return Person{}, false
 }
 
-func Claim(s Session, personID int64, device string) (Session, error) {
+// Claim gives a free name to the device with newCode. A name with a code moves
+// to the device that knows it, so a participant can change phones.
+func Claim(s Session, personID int64, device, code, newCode string) (Session, error) {
 	if s.State != StateOpen {
 		return Session{}, ErrNotOpen
 	}
@@ -35,10 +48,27 @@ func Claim(s Session, personID int64, device string) (Session, error) {
 		}
 		return Session{}, ErrAlreadyJoined
 	}
-	if s.Persons[i].Device != "" {
+	switch p := s.Persons[i]; {
+	case p.Code != "" && code == "":
+		return Session{}, ErrCodeNeeded
+	case p.Code != "" && subtle.ConstantTimeCompare([]byte(p.Code), []byte(code)) != 1:
+		return Session{}, ErrWrongCode
+	case p.Code != "":
+		return withPerson(s, i, func(p *Person) { p.Device = device }), nil
+	case p.Device != "":
 		return Session{}, ErrNameTaken
 	}
-	return withPerson(s, i, func(p *Person) { p.Device = device }), nil
+	return withPerson(s, i, func(p *Person) { p.Device, p.Code = device, newCode }), nil
+}
+
+// GiveCode covers names chosen before codes existed.
+func GiveCode(s Session, device, code string) Session {
+	for i, p := range s.Persons {
+		if p.Device == device && device != "" && p.Code == "" {
+			return withPerson(s, i, func(p *Person) { p.Code = code })
+		}
+	}
+	return s
 }
 
 func Release(s Session, personID int64) (Session, error) {
@@ -46,7 +76,7 @@ func Release(s Session, personID int64) (Session, error) {
 	if err != nil {
 		return Session{}, err
 	}
-	return withPerson(s, i, func(p *Person) { p.Device = "" }), nil
+	return withPerson(s, i, func(p *Person) { p.Device, p.Code = "", "" }), nil
 }
 
 func personIndex(s Session, personID int64) (int, error) {

@@ -98,7 +98,7 @@ export function AnswerStep({
   }
 
   return (
-    <ParticipantFrame title={session.title}>
+    <ParticipantFrame title={session.title} session={session}>
       <p className="break-words text-slate-600">{session.title}</p>
       <h1 className="text-3xl font-bold tracking-tight">Your answers</h1>
       <p className="text-slate-700">
@@ -193,7 +193,7 @@ function AnswerList({ questions, choices }: { questions: Question[]; choices: Ch
 export function AnswersLocked({ session }: { session: ParticipantSession }) {
   const choices = Object.fromEntries(session.answers.map((a) => [a.questionId, a.optionId]));
   return (
-    <ParticipantFrame title={session.title}>
+    <ParticipantFrame title={session.title} session={session}>
       <p className="break-words text-slate-600">{session.title}</p>
       <h1 className="text-3xl font-bold tracking-tight">Answers locked</h1>
       <p className="text-slate-700">

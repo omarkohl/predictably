@@ -22,6 +22,7 @@ type App struct {
 	random        Random
 	adminPassword [sha256.Size]byte
 	sessionKey    []byte
+	codeTries     codeTries
 }
 
 func New(ctx context.Context, cfg Config) (*App, error) {

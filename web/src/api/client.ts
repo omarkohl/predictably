@@ -73,7 +73,7 @@ async function participant(
   if (res.ok) {
     return res;
   }
-  if (res.status === 400 || res.status === 403 || res.status === 404 || res.status === 409) {
+  if ([400, 401, 403, 404, 409, 429].includes(res.status)) {
     throw await refusal(res);
   }
   throw unexpected(res);
@@ -215,8 +215,12 @@ export async function getPersonResults(code: string, personId: number): Promise<
   return (await res.json()) as PersonResults;
 }
 
-export async function joinSession(code: string, personId: number): Promise<ParticipantSession> {
-  const request: JoinRequest = { personId };
+export async function joinSession(
+  code: string,
+  personId: number,
+  personal = "",
+): Promise<ParticipantSession> {
+  const request: JoinRequest = { personId, ...(personal === "" ? {} : { code: personal }) };
   const res = await participant("POST", `${publicPath(code)}/join`, request);
   return (await res.json()) as ParticipantSession;
 }

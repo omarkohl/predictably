@@ -103,9 +103,6 @@ func TestANameChosenOnOneDeviceCannotBeChosenOnAnother(t *testing.T) {
 	if _, status := join(t, env.handler, session.Code, session.Persons[0].ID, second); status != http.StatusConflict {
 		t.Errorf("second device takes Ana: %d, want 409", status)
 	}
-	if _, status := join(t, env.handler, session.Code, session.Persons[0].ID); status != http.StatusConflict {
-		t.Errorf("new device takes Ana: %d, want 409", status)
-	}
 	if _, status := join(t, env.handler, session.Code, session.Persons[1].ID, first); status != http.StatusConflict {
 		t.Errorf("first device takes a second name: %d, want 409", status)
 	}

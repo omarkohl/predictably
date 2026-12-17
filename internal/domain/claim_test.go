@@ -2,6 +2,7 @@ package domain_test
 
 import (
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -15,13 +16,13 @@ func openWithPersons() domain.Session {
 }
 
 func TestClaimGivesTheNameToTheDevice(t *testing.T) {
-	got, err := domain.Claim(openWithPersons(), 32, "phone-1")
+	got, err := domain.Claim(openWithPersons(), 32, "phone-1", "", "1234")
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if p, ok := got.PersonOf("phone-1"); !ok || p.ID != 32 {
-		t.Errorf("PersonOf(phone-1) = %+v, %v; want Ben", p, ok)
+	if p, ok := got.PersonOf("phone-1"); !ok || p.ID != 32 || p.Code != "1234" {
+		t.Errorf("PersonOf(phone-1) = %+v, %v; want Ben with the new code", p, ok)
 	}
 	if _, ok := got.PersonOf("phone-2"); ok {
 		t.Error("another device has a name")
@@ -31,19 +32,46 @@ func TestClaimGivesTheNameToTheDevice(t *testing.T) {
 	}
 }
 
-func TestClaimingTheOwnNameAgainChangesNothing(t *testing.T) {
-	s, err := domain.Claim(openWithPersons(), 32, "phone-1")
+func TestTheRightCodeMovesTheNameToTheNewDevice(t *testing.T) {
+	claimed, err := domain.Claim(openWithPersons(), 31, "phone-1", "", "1234")
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if _, err := domain.Claim(s, 32, "phone-1"); err != nil {
+	got, err := domain.Claim(claimed, 31, "phone-2", "1234", "5678")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if p, ok := got.PersonOf("phone-2"); !ok || p.ID != 31 || p.Code != "1234" {
+		t.Errorf("PersonOf(phone-2) = %+v, %v; want Ana with her code kept", p, ok)
+	}
+	if _, ok := got.PersonOf("phone-1"); ok {
+		t.Error("the old device still has the name")
+	}
+}
+
+func TestPersonalCodeIsFourDigits(t *testing.T) {
+	for _, b := range [][8]byte{{}, {0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff}, {9, 0, 0, 0, 0, 0, 0, 0}} {
+		if got := domain.PersonalCode(b); len(got) != 4 || strings.Trim(got, "0123456789") != "" {
+			t.Errorf("PersonalCode(%v) = %q, want 4 digits", b, got)
+		}
+	}
+}
+
+func TestClaimingTheOwnNameAgainChangesNothing(t *testing.T) {
+	s, err := domain.Claim(openWithPersons(), 32, "phone-1", "", "1234")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := domain.Claim(s, 32, "phone-1", "", "1234"); err != nil {
 		t.Errorf("got %v, want no error", err)
 	}
 }
 
 func TestClaimIsRefused(t *testing.T) {
-	claimed, err := domain.Claim(openWithPersons(), 31, "phone-1")
+	claimed, err := domain.Claim(openWithPersons(), 31, "phone-1", "", "1234")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,22 +79,27 @@ func TestClaimIsRefused(t *testing.T) {
 	draft.State = domain.StateDraft
 	ended := openWithPersons()
 	ended.State = domain.StateEnded
+	noCode := openWithPersons()
+	noCode.Persons[0].Device = "phone-1"
 	tests := []struct {
 		name    string
 		session domain.Session
 		person  int64
 		device  string
+		code    string
 		want    error
 	}{
-		{"name of another device", claimed, 31, "phone-2", domain.ErrNameTaken},
-		{"second name for one device", claimed, 32, "phone-1", domain.ErrAlreadyJoined},
-		{"unknown person", openWithPersons(), 99, "phone-1", domain.ErrUnknownPerson},
-		{"draft", draft, 31, "phone-1", domain.ErrNotOpen},
-		{"ended", ended, 31, "phone-1", domain.ErrNotOpen},
+		{"name with a code, none given", claimed, 31, "phone-2", "", domain.ErrCodeNeeded},
+		{"name with a code, wrong one", claimed, 31, "phone-2", "1235", domain.ErrWrongCode},
+		{"name taken before codes existed", noCode, 31, "phone-2", "", domain.ErrNameTaken},
+		{"second name for one device", claimed, 32, "phone-1", "", domain.ErrAlreadyJoined},
+		{"unknown person", openWithPersons(), 99, "phone-1", "", domain.ErrUnknownPerson},
+		{"draft", draft, 31, "phone-1", "", domain.ErrNotOpen},
+		{"ended", ended, 31, "phone-1", "", domain.ErrNotOpen},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if _, err := domain.Claim(tt.session, tt.person, tt.device); !errors.Is(err, tt.want) {
+			if _, err := domain.Claim(tt.session, tt.person, tt.device, tt.code, "5678"); !errors.Is(err, tt.want) {
 				t.Errorf("got %v, want %v", err, tt.want)
 			}
 		})
@@ -74,7 +107,7 @@ func TestClaimIsRefused(t *testing.T) {
 }
 
 func TestReleaseFreesTheName(t *testing.T) {
-	claimed, err := domain.Claim(openWithPersons(), 31, "phone-1")
+	claimed, err := domain.Claim(openWithPersons(), 31, "phone-1", "", "1234")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -87,7 +120,10 @@ func TestReleaseFreesTheName(t *testing.T) {
 	if _, ok := released.PersonOf("phone-1"); ok {
 		t.Error("the old device still has the name")
 	}
-	if _, err := domain.Claim(released, 31, "phone-2"); err != nil {
+	if released.Persons[0].Code != "" {
+		t.Errorf("code after release = %q, want none", released.Persons[0].Code)
+	}
+	if _, err := domain.Claim(released, 31, "phone-2", "", "1234"); err != nil {
 		t.Errorf("another device cannot claim the released name: %v", err)
 	}
 	if _, err := domain.Release(claimed, 99); !errors.Is(err, domain.ErrUnknownPerson) {
@@ -96,7 +132,7 @@ func TestReleaseFreesTheName(t *testing.T) {
 }
 
 func TestEditKeepsTheClaims(t *testing.T) {
-	claimed, err := domain.Claim(openWithPersons(), 31, "phone-1")
+	claimed, err := domain.Claim(openWithPersons(), 31, "phone-1", "", "1234")
 	if err != nil {
 		t.Fatal(err)
 	}
