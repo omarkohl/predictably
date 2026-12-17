@@ -4,7 +4,7 @@ import { Link, useParams } from "react-router";
 import { joinSession, RefusedError, viewSession } from "../api/client";
 import type { ParticipantPerson, ParticipantSession } from "../api/types.gen";
 import { ConfirmDialog } from "../components/ConfirmDialog";
-import { ParticipantFrame as Frame } from "../components/ParticipantFrame";
+import { ParticipantFrame as Frame, LeftContext } from "../components/ParticipantFrame";
 import { AnswersLocked, AnswerStep } from "./AnswerStep";
 import { PredictionStep } from "./PredictionStep";
 import { ResultsPage } from "./ResultsPage";
@@ -28,7 +28,20 @@ async function fetchLoad(code: string): Promise<Load> {
   }
 }
 
+// Remounting after a leave drops every bit of state that belonged to the old name.
 export function ParticipantPage() {
+  const [round, setRound] = useState(0);
+  const left = useCallback(() => {
+    setRound((n) => n + 1);
+  }, []);
+  return (
+    <LeftContext value={left}>
+      <ParticipantScreens key={round} />
+    </LeftContext>
+  );
+}
+
+function ParticipantScreens() {
   const { code = "" } = useParams();
   const [load, setLoadNow] = useState<Load>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
@@ -359,8 +372,8 @@ function Welcome({
           }}
         >
           <p>
-            {choosing.name} was chosen on another phone. Enter the 4-digit code shown there. That
-            phone then loses the name.
+            {choosing.name} was already chosen. Enter {choosing.name}’s 4-digit code. A phone that
+            holds the name then loses it.
           </p>
           <label className="mt-3 flex flex-col gap-1.5 font-medium">
             Code

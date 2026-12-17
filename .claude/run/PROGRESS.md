@@ -1,6 +1,6 @@
 # Progress (older entries: jj history)
 
-Next: step 19 (leave). Step 16 waits for the v0.1.0 tag.
+Next: step 20 (results for anyone). Step 16 waits for the v0.1.0 tag.
 
 ## Facts for later steps
 
@@ -37,6 +37,11 @@ Next: step 19 (leave). Step 16 waits for the v0.1.0 tag.
   Leave). The big "Remember your code" screen is client state after a fresh claim (a reload skips
   it; the small "You are X · code 1234" line stays). Admin overview hides each code behind a
   "Show code" tap (projector), then shows "Personal code 1234".
+- Leave (step 19): `domain.Leave`, `App.Leave`, `POST /api/sessions/{code}/leave`; Open only
+  (409 otherwise, like Claim), 403 without a name. Clears the device, keeps code and data.
+  `Person.Claimed()` (device or code) drives "taken" and the admin's Claimed/Release. The frame
+  calls `LeftContext` (ParticipantPage remounts its screens); Leave waits for unsaved drafts
+  (`drafts` prop of ParticipantFrame).
 - Docker here: start `dockerd`; build a copy of the Dockerfile with the proxy CA
   (`docker build --network host --build-context ca=/root/.ccr -f <copy> -t predictably:dev .`,
   the copy adds `COPY --from=ca ca-bundle.crt` for node via `NODE_EXTRA_CA_CERTS` and over

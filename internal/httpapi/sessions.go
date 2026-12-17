@@ -128,7 +128,7 @@ func (s *server) writeSession(w http.ResponseWriter, status int, session domain.
 		resp.Questions[i] = question(q)
 	}
 	for i, p := range session.Persons {
-		resp.Persons[i] = Person{ID: p.ID, Name: p.Name, Claimed: p.Device != ""}
+		resp.Persons[i] = Person{ID: p.ID, Name: p.Name, Claimed: p.Claimed()}
 	}
 	s.writeJSON(w, status, resp)
 }

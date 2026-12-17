@@ -89,6 +89,17 @@ func (a *App) Join(ctx context.Context, code, deviceToken string, personID int64
 	return participantView(s, device), deviceToken, nil
 }
 
+func (a *App) Leave(ctx context.Context, code, deviceToken string) (ParticipantView, error) {
+	device := deviceID(deviceToken)
+	s, err := a.store.UpdateSession(ctx, code, func(current domain.Session) (domain.Session, error) {
+		return domain.Leave(current, device)
+	})
+	if err != nil {
+		return ParticipantView{}, fmt.Errorf("leave session %s: %w", code, err)
+	}
+	return participantView(s, device), nil
+}
+
 func (a *App) ReleaseName(ctx context.Context, token, code string, personID int64) (domain.Session, error) {
 	if err := a.requireAdmin(token); err != nil {
 		return domain.Session{}, err
@@ -179,7 +190,7 @@ func participantView(s domain.Session, device string) ParticipantView {
 	v.Questions = s.Questions
 	for _, p := range s.Persons {
 		v.Persons = append(v.Persons, NameStatus{
-			ID: p.ID, Name: p.Name, Taken: p.Device != "",
+			ID: p.ID, Name: p.Name, Taken: p.Claimed(),
 			Answered: p.AnswersLocked(), Predicted: !p.PredictionsLockedAt.IsZero(),
 		})
 	}

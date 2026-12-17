@@ -18,9 +18,7 @@ Rules for every step:
 ## Steps
 
 - [x] 14 `make dev` seed data. 15 ADR 0004 scoring rules. 17 Predict everyone (targets = all
-  others; persons get an added-at time). 18 Personal 4-digit codes.
-- [ ] 19 **Leave**: participant action "Leave this phone" (confirmation shows the code) frees the
-  device from the name, for shared phones. Locked data stays locked.
+  others; persons get an added-at time). 18 Personal 4-digit codes. 19 Leave this phone (Open only).
 - [ ] 20 **Results for anyone**: after the reveal, a visitor without a name gets "Who are you?" on
   the Me tab and picks a name (no code, no claim: all data is public after the reveal). Choice is
   kept on the device (local storage) and can be changed.

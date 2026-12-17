@@ -45,7 +45,7 @@ func (a *App) Overview(ctx context.Context, token, code string) (Overview, error
 	for i, p := range s.Persons {
 		mine := all[p.ID]
 		o.Persons[i] = PersonProgress{
-			ID: p.ID, Name: p.Name, Claimed: p.Device != "", Code: p.Code,
+			ID: p.ID, Name: p.Name, Claimed: p.Claimed(), Code: p.Code,
 			Answered: p.AnswersLocked(), Predicted: mine.Locked(),
 			PredictedTargets: domain.PredictedTargets(s, p.ID, mine),
 			Targets:          len(domain.PredictionTargets(s, p.ID)),

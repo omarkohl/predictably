@@ -354,7 +354,7 @@ export function SessionForm({
               Everyone who takes part, you too if you play along.
               {claimed.size > 0 &&
                 !readOnly &&
-                " “Release” frees a name chosen on a phone, for example when someone changes phones."}
+                " “Release” frees a chosen name and its code, for example when someone forgot the code."}
             </p>
           </div>
           {draft.persons.length > 0 && (

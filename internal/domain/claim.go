@@ -20,6 +20,11 @@ func PersonalCode(random [8]byte) string {
 	return fmt.Sprintf("%04d", binary.LittleEndian.Uint64(random[:])%10000)
 }
 
+// Claimed includes a name that left its phone: it still needs its code.
+func (p Person) Claimed() bool {
+	return p.Device != "" || p.Code != ""
+}
+
 func (s Session) PersonOf(device string) (Person, bool) {
 	if device == "" {
 		return Person{}, false
@@ -77,6 +82,22 @@ func Release(s Session, personID int64) (Session, error) {
 		return Session{}, err
 	}
 	return withPerson(s, i, func(p *Person) { p.Device, p.Code = "", "" }), nil
+}
+
+// Leave keeps the code, so the participant can come back on any phone.
+func Leave(s Session, device string) (Session, error) {
+	if s.State != StateOpen {
+		return Session{}, ErrNotOpen
+	}
+	me, ok := s.PersonOf(device)
+	if !ok {
+		return Session{}, ErrNotJoined
+	}
+	i, err := personIndex(s, me.ID)
+	if err != nil {
+		return Session{}, err
+	}
+	return withPerson(s, i, func(p *Person) { p.Device = "" }), nil
 }
 
 func personIndex(s Session, personID int64) (int, error) {
