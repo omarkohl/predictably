@@ -234,11 +234,54 @@ export function EditSessionPage() {
     };
   }, [admin, code]);
 
+  const readOnly = session !== null && !(session.state in locks);
+  const overviewPanel = session !== null && session.state !== "draft" && (
+    <SessionOverview
+      code={session.code}
+      questions={session.questions}
+      overview={overview}
+      stale={stale}
+      failure={(err) =>
+        failureMessage(admin, err, "Could not load the values: the server is not reachable.")
+      }
+    />
+  );
+  const editor = session !== null && (
+    <SessionForm
+      key={`${session.code}-${session.state}`}
+      initial={draftFromSession(session)}
+      lock={locks[session.state] ?? "all"}
+      onDirtyChange={onDirtyChange}
+      claimed={new Set(claimed.map((p) => p.id))}
+      onRelease={async (personId) => {
+        try {
+          setSession(await releaseName(session.code, personId));
+          released(personId);
+        } catch (err) {
+          return failureMessage(
+            admin,
+            err,
+            "Could not release the name: the server is not reachable.",
+          );
+        }
+        return null;
+      }}
+      submitLabel="Save changes"
+      busyLabel="Saving…"
+      onSubmit={async (input) => {
+        try {
+          await updateSession(session.code, input);
+        } catch (err) {
+          return saveFailure(admin, err);
+        }
+        await navigate("/admin");
+        return null;
+      }}
+    />
+  );
+
   return (
-    <EditorFrame
-      heading={session === null || session.state in locks ? "Edit session" : "Session"}
-      code={session?.code ?? code}
-    >
+    <EditorFrame heading={readOnly ? "Session" : "Edit session"} code={session?.code ?? code}>
       {error !== null && (
         <p role="alert" className="font-medium text-red-700">
           {error}
@@ -269,54 +312,27 @@ export function EditSessionPage() {
               }}
             />
             {session.state === "revealed" && <AdminResults code={session.code} />}
-            {session.state !== "draft" && (
-              <SessionOverview
-                code={session.code}
-                questions={session.questions}
-                overview={overview}
-                stale={stale}
-                failure={(err) =>
-                  failureMessage(
-                    admin,
-                    err,
-                    "Could not load the values: the server is not reachable.",
-                  )
-                }
-              />
-            )}
+            {!readOnly && overviewPanel}
           </div>
-          <div className="min-w-0">
-            <SessionForm
-              key={`${session.code}-${session.state}`}
-              initial={draftFromSession(session)}
-              lock={locks[session.state] ?? "all"}
-              onDirtyChange={onDirtyChange}
-              claimed={new Set(claimed.map((p) => p.id))}
-              onRelease={async (personId) => {
-                try {
-                  setSession(await releaseName(session.code, personId));
-                  released(personId);
-                } catch (err) {
-                  return failureMessage(
-                    admin,
-                    err,
-                    "Could not release the name: the server is not reachable.",
-                  );
-                }
-                return null;
-              }}
-              submitLabel="Save changes"
-              busyLabel="Saving…"
-              onSubmit={async (input) => {
-                try {
-                  await updateSession(session.code, input);
-                } catch (err) {
-                  return saveFailure(admin, err);
-                }
-                await navigate("/admin");
-                return null;
-              }}
-            />
+          <div className="flex min-w-0 flex-col gap-4">
+            {readOnly && overviewPanel}
+            {readOnly ? (
+              <details className="group">
+                <summary className="flex h-12 cursor-pointer items-center gap-2 rounded-lg border border-slate-300 px-4 font-semibold text-slate-700 group-open:mb-4 [&::-webkit-details-marker]:hidden">
+                  <span
+                    aria-hidden="true"
+                    className="text-xl leading-none transition-transform group-open:rotate-90"
+                  >
+                    ›
+                  </span>
+                  <span className="group-open:hidden">Show questions and persons</span>
+                  <span className="hidden group-open:inline">Hide questions and persons</span>
+                </summary>
+                {editor}
+              </details>
+            ) : (
+              editor
+            )}
           </div>
         </div>
       )}

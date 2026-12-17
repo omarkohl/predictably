@@ -54,7 +54,8 @@ is used for many groups, sessions, and questions.
 10. The admin participates as a normal person: they open the participant link
     and claim their own name. The admin cookie and the participant cookie are
     separate.
-11. Admin UI is mobile-first.
+11. Admin UI is mobile-first. In Ended and Revealed the read-only questions
+    and persons are collapsed behind "Show questions and persons".
 
 ### Participant
 

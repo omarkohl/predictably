@@ -78,6 +78,8 @@ test("the admin opens a session, fixes a typo, changes persons, ends, reveals an
 
   await moveTo(page, "End session", `End “${title}”?`, "End session");
   await expect(state(page)).toContainText("Ended");
+  await expect(page.getByLabel("Session title")).toBeHidden();
+  await page.getByText("Show questions and persons").click();
   await expect(page.getByLabel("Session title")).toBeDisabled();
   await expect(page.getByRole("button", { name: "Save changes" })).toHaveCount(0);
 

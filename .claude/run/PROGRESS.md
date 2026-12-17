@@ -1,6 +1,6 @@
 # Progress (older entries: jj history)
 
-Next: step 24 (collapse read-only editor). Step 16 waits for the v0.1.0 tag.
+Next: step 25 (export). Step 16 waits for the v0.1.0 tag.
 
 ## Facts for later steps
 
@@ -59,6 +59,8 @@ Next: step 24 (collapse read-only editor). Step 16 waits for the v0.1.0 tag.
   (left: beamer link, state, results, overview; right: editor, 28rem). Results use container
   queries (`@container` on ParticipantFrame), so Group/People/person grids spread out only on
   the wide participant page; admin results stay one column. Join, answer, predict keep `max-w-md`.
+- Collapse (step 24): in Ended/Revealed the overview moves to the right column, above a closed
+  `<details>` "Show questions and persons" with the disabled form (E2E opens it via `getByText`).
 
 ## Questions (owner)
 
