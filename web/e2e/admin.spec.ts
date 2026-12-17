@@ -23,6 +23,17 @@ test("the admin logs in, stays logged in after a reload, and logs out", async ({
   await expect(page.getByRole("heading", { name: "Admin login" })).toBeVisible();
 });
 
+test("the password can be typed right away on the login page", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Admin" }).click();
+  await expect(page.getByRole("heading", { name: "Admin login" })).toBeVisible();
+
+  await page.keyboard.type("e2e");
+  await page.keyboard.press("Enter");
+
+  await expect(page.getByRole("heading", { name: "Sessions" })).toBeVisible();
+});
+
 test("the password can be shown while typing it on a phone", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Admin" }).click();

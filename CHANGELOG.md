@@ -33,8 +33,8 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   are folded away behind "Show questions and persons".
 - **Trash icon for delete**: the buttons that remove a person, question or
   option show a trash can instead of an X.
-- **Type the code right away**: the session code field on the home page is
-  ready for typing when the page opens.
+- **Type right away**: the session code field on the home page and the admin
+  password field are ready for typing when the page opens.
 - **Desktop layout for participants**: on a laptop the questions show side by
   side and the prediction sliders are wider.
 
