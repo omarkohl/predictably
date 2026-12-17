@@ -6,6 +6,12 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **Predict everyone**: participants predict every other person on the list
+  right away, without waiting for them to answer; the "new persons" banner now
+  shows only people the host adds later.
+
 ## [0.1.0] - 2026-11-28
 
 The first release: everything a host needs to run a Predictably evening.

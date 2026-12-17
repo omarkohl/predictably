@@ -97,7 +97,6 @@ export interface ParticipantSession {
    * until the own answers are locked.
    */
   targets: number /* int64 */[];
-  notAnswered: number /* int */;
   predictions: Prediction[];
   predictionsLocked: boolean;
   newTargets: number /* int64 */[];

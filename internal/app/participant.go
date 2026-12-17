@@ -37,7 +37,6 @@ type ParticipantView struct {
 	MyAnswers     map[int64]int64
 	AnswersLocked bool
 	Targets       []int64
-	NotAnswered   int
 	MyPredictions domain.Predictions
 	NewTargets    []int64
 }
@@ -171,7 +170,6 @@ func participantView(s domain.Session, device string) ParticipantView {
 		v.MyAnswers = me.Answers
 		v.AnswersLocked = me.AnswersLocked()
 		v.Targets = domain.PredictionTargets(s, me.ID)
-		v.NotAnswered = domain.NotAnswered(s, me.ID)
 	}
 	return v
 }

@@ -107,3 +107,28 @@ func TestRemovingAPersonDeletesThePredictionsByAndAboutThem(t *testing.T) {
 		t.Errorf("Ana's predictions = %+v (%v), want the one about Cem", p, err)
 	}
 }
+
+func TestAPersonKeepsTheTimeTheyWereAdded(t *testing.T) {
+	s := storetest.New(t)
+	t0 := time.Date(2026, 11, 28, 18, 0, 0, 0, time.UTC)
+	if _, err := s.CreateSession(t.Context(), domain.Session{
+		Code: "abcde", Title: "T", State: domain.StateOpen, CreatedAt: t0,
+		Questions: []domain.Question{{Title: "Q", Options: []domain.Option{{Label: "A"}, {Label: "B"}}}},
+		Persons:   []domain.Person{{Name: "Ana", AddedAt: t0}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	updated, err := s.UpdateSession(t.Context(), "abcde", func(cur domain.Session) (domain.Session, error) {
+		cur.Persons[0].AddedAt = t0.Add(time.Hour)
+		cur.Persons = append(cur.Persons, domain.Person{Name: "Ben", AddedAt: t0.Add(time.Minute)})
+		return cur, nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got := updated.Persons; !got[0].AddedAt.Equal(t0) || !got[1].AddedAt.Equal(t0.Add(time.Minute)) {
+		t.Errorf("added at %v and %v, want %v (never changes) and a minute later", got[0].AddedAt, got[1].AddedAt, t0)
+	}
+}

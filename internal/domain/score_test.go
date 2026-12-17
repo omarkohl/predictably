@@ -130,11 +130,13 @@ func TestScoreRanksPredictorsByTheirMeanBrierScore(t *testing.T) {
 	}
 }
 
-func TestScoreCountsTargetsWhoAnsweredAfterTheLockAsUniform(t *testing.T) {
+func TestScoreCountsTargetsWhoAnsweredAfterTheLockButNotThoseAddedAfterIt(t *testing.T) {
 	const ana, ben, cem = 1, 2, 3
 	locked := scoringT0.Add(time.Minute)
+	late := person(cem, 11, locked.Add(time.Minute))
+	late.AddedAt = locked.Add(time.Second)
 	s := domain.Session{State: domain.StateRevealed, Questions: []domain.Question{yesNo}, Persons: []domain.Person{
-		person(ana, 11, scoringT0), person(ben, 11, scoringT0), person(cem, 11, locked.Add(time.Minute)),
+		person(ana, 11, scoringT0), person(ben, 11, locked.Add(time.Minute)), late,
 	}}
 	all := map[int64]domain.Predictions{
 		ana: {Values: merged(about(ben, "100"), about(cem, "100")), LockedAt: locked},
@@ -143,7 +145,7 @@ func TestScoreCountsTargetsWhoAnsweredAfterTheLockAsUniform(t *testing.T) {
 	got := domain.Score(s, all)
 
 	if want := []string{"1:#1=1/4"}; !equalStandings(t, got.Ranking, want) {
-		t.Errorf("ranking = %v, want %v (the draft about Cem counts as uniform)", standings(got.Ranking), want)
+		t.Errorf("ranking = %v, want %v (Ben counts, the draft about Cem is uniform)", standings(got.Ranking), want)
 	}
 }
 

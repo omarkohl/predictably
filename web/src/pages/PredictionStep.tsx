@@ -43,10 +43,6 @@ const statusText: Record<SyncStatus, string> = {
     "No connection. Keep this page open: your predictions are saved once you are back online.",
 };
 
-function persons(n: number): string {
-  return `${String(n)} ${n === 1 ? "person" : "persons"}`;
-}
-
 function after(screen: Screen, questions: number, targets: number): Screen | null {
   if (screen.target < targets - 1) return { ...screen, target: screen.target + 1 };
   if (screen.question < questions - 1) return { question: screen.question + 1, target: 0 };
@@ -425,12 +421,6 @@ export function PredictionStep({
           <p className="font-medium">This is final: you cannot change them afterwards.</p>
           {leftAtDefault > 0 && (
             <p className="mt-2">{leftAtDefault} left at default count as &ldquo;no idea&rdquo;.</p>
-          )}
-          {session.notAnswered > 0 && (
-            <p className="mt-3 rounded-lg bg-amber-50 p-3 text-amber-900">
-              {persons(session.notAnswered)} did not answer yet. Your predictions about them will be
-              missing. We recommend waiting.
-            </p>
           )}
         </ConfirmDialog>
       )}

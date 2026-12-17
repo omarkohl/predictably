@@ -32,8 +32,8 @@ func (p Predictions) Locked() bool {
 	return !p.LockedAt.IsZero()
 }
 
-// PredictionTargets puts the others with locked answers in the order of the
-// predictor's seed; those who lock after the predictor follow in lock order.
+// PredictionTargets puts all others in the order of the predictor's seed;
+// those the admin adds after the predictor locked answers follow as added.
 func PredictionTargets(s Session, predictorID int64) []int64 {
 	i, err := personIndex(s, predictorID)
 	if err != nil || !s.Persons[i].AnswersLocked() {
@@ -43,8 +43,8 @@ func PredictionTargets(s Session, predictorID int64) []int64 {
 	var early, late []Person
 	for _, p := range s.Persons {
 		switch {
-		case p.ID == me.ID || !p.AnswersLocked():
-		case p.AnswersLockedAt.After(me.AnswersLockedAt):
+		case p.ID == me.ID:
+		case p.AddedAt.After(me.AnswersLockedAt):
 			late = append(late, p)
 		default:
 			early = append(early, p)
@@ -55,7 +55,7 @@ func PredictionTargets(s Session, predictorID int64) []int64 {
 		return binary.BigEndian.Uint64(h[:8])
 	}
 	slices.SortFunc(early, func(a, b Person) int { return cmp.Compare(rank(a), rank(b)) })
-	slices.SortStableFunc(late, func(a, b Person) int { return a.AnswersLockedAt.Compare(b.AnswersLockedAt) })
+	slices.SortStableFunc(late, func(a, b Person) int { return a.AddedAt.Compare(b.AddedAt) })
 	targets := make([]int64, 0, len(early)+len(late))
 	for _, p := range slices.Concat(early, late) {
 		targets = append(targets, p.ID)
@@ -63,48 +63,40 @@ func PredictionTargets(s Session, predictorID int64) []int64 {
 	return targets
 }
 
-// NewTargets answered after the predictor locked; until the session ends they
-// are the only ones the predictor can still add.
+// NewTargets were added after the predictor locked; until the session ends
+// they are the only ones the predictor can still add.
 func NewTargets(s Session, predictorID int64, mine Predictions) []int64 {
 	if s.State != StateOpen || !mine.Locked() {
 		return []int64{}
 	}
-	answered := map[int64]time.Time{}
-	for _, p := range s.Persons {
-		answered[p.ID] = p.AnswersLockedAt
-	}
+	added := addedAt(s)
 	return slices.DeleteFunc(PredictionTargets(s, predictorID), func(id int64) bool {
-		return !answered[id].After(mine.LockedAt)
+		return !added[id].After(mine.LockedAt)
 	})
 }
 
-// LockedPredictions are the values that count: drafts about persons who
-// answered after the lock sit in the same store but were never locked.
+// LockedPredictions are the values that count: drafts about persons added
+// after the lock sit in the same store but were never locked.
 func LockedPredictions(s Session, mine Predictions) map[PredictionKey]string {
 	locked := map[PredictionKey]string{}
 	if !mine.Locked() {
 		return locked
 	}
-	answered := map[int64]time.Time{}
-	for _, p := range s.Persons {
-		answered[p.ID] = p.AnswersLockedAt
-	}
+	added := addedAt(s)
 	for k, v := range mine.Values {
-		if at, ok := answered[k.Target]; ok && !at.After(mine.LockedAt) {
+		if at, ok := added[k.Target]; ok && !at.After(mine.LockedAt) {
 			locked[k] = v
 		}
 	}
 	return locked
 }
 
-func NotAnswered(s Session, predictorID int64) int {
-	n := 0
+func addedAt(s Session) map[int64]time.Time {
+	added := make(map[int64]time.Time, len(s.Persons))
 	for _, p := range s.Persons {
-		if p.ID != predictorID && !p.AnswersLocked() {
-			n++
-		}
+		added[p.ID] = p.AddedAt
 	}
-	return n
+	return added
 }
 
 func SavePredictionDraft(s Session, device string, mine Predictions, target, question int64, values map[int64]string) (Predictions, error) {
@@ -137,7 +129,7 @@ func SavePredictionDraft(s Session, device string, mine Predictions, target, que
 
 // LockPredictions stores the confirmed values, so a late draft save cannot
 // change them. The same lock again succeeds, because phones retry. Once
-// locked, a new lock may only add the persons who answered since.
+// locked, a new lock may only add the persons the admin added since.
 func LockPredictions(s Session, device string, mine Predictions, values map[PredictionKey]string, now time.Time) (Predictions, error) {
 	me, err := predictor(s, device, mine)
 	if errors.Is(err, ErrPredictionsLocked) {

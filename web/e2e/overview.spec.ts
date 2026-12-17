@@ -21,8 +21,13 @@ test("the host follows who is done, looks at one person's values on request and 
   await expect(row("Ben").getByText("Not predicted", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Release Ben’s name" })).toBeVisible();
 
+  await ana
+    .getByRole("navigation", { name: "Persons" })
+    .getByRole("button", { name: /^Ben/ })
+    .click();
+  await expect(ana.getByRole("heading", { level: 2, name: "Ben" })).toBeVisible();
   await ana.getByRole("button", { name: "Likely Coffee" }).click();
-  await ana.getByRole("button", { name: "I'm tired, lock now (1 left at default)" }).click();
+  await ana.getByRole("button", { name: "I'm tired, lock now (3 left at default)" }).click();
   await ana
     .getByRole("dialog", { name: "Lock your predictions?" })
     .getByRole("button", { name: "Yes, lock my predictions" })

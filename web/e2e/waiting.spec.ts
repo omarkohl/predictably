@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { answerAndLock, createTwoQuestionSession, logInAsAdmin } from "./helpers";
 
-test("after locking, a predictor waits, sees who is done and adds a late person", async ({
+test("after locking, a predictor waits, sees who is done and predicts a person the host adds later", async ({
   page,
   browser,
 }) => {
@@ -12,8 +12,8 @@ test("after locking, a predictor waits, sees who is done and adds a late person"
   const ben = await answerAndLock(browser, code, "Ben");
   const ana = await answerAndLock(browser, code, "Ana");
 
-  await expect(ana.getByRole("heading", { level: 2, name: "Ben" })).toBeVisible();
-  await ana.getByRole("button", { name: "I'm tired, lock now (2 left at default)" }).click();
+  await expect(ana.getByRole("navigation", { name: "Persons" }).getByRole("button")).toHaveCount(2);
+  await ana.getByRole("button", { name: "I'm tired, lock now (4 left at default)" }).click();
   await ana
     .getByRole("dialog", { name: "Lock your predictions?" })
     .getByRole("button", { name: "Yes, lock my predictions" })
@@ -29,10 +29,15 @@ test("after locking, a predictor waits, sees who is done and adds a late person"
   const cy = await answerAndLock(browser, code, "Cy");
   await expect(cy.getByRole("navigation", { name: "Persons" }).getByRole("button")).toHaveCount(2);
   await expect(status.getByRole("row", { name: "Cy Yes No" })).toBeVisible();
+  await expect(ana.getByText(/new person/)).toHaveCount(0);
+
+  await page.getByLabel("Add a person").fill("Dee");
+  await page.getByLabel("Add a person").press("Enter");
+  await page.getByRole("button", { name: "Save changes" }).click();
   await expect(ana.getByText("1 new person to predict")).toBeVisible();
 
   await ana.getByRole("button", { name: "Predict now" }).click();
-  await expect(ana.getByRole("heading", { level: 2, name: "Cy" })).toBeVisible();
+  await expect(ana.getByRole("heading", { level: 2, name: "Dee" })).toBeVisible();
   await expect(ana.getByRole("navigation", { name: "Persons" }).getByRole("button")).toHaveCount(1);
   await ana.getByRole("button", { name: "Likely Coffee" }).click();
   await ana.getByRole("button", { name: "Not now" }).click();
@@ -41,7 +46,7 @@ test("after locking, a predictor waits, sees who is done and adds a late person"
     .getByRole("navigation", { name: "Questions" })
     .getByRole("button", { name: "Tea or coffee?" })
     .click();
-  await expect(ana.getByRole("spinbutton", { name: "Cy probability for Coffee" })).toHaveValue(
+  await expect(ana.getByRole("spinbutton", { name: "Dee probability for Coffee" })).toHaveValue(
     "80",
   );
   await ana.getByRole("button", { name: "Next question" }).click();
@@ -53,6 +58,7 @@ test("after locking, a predictor waits, sees who is done and adds a late person"
   await expect(ana.getByRole("heading", { name: "Waiting for the reveal" })).toBeVisible();
   await expect(ana.getByText("1 new person to predict")).toHaveCount(0);
 
+  await page.getByRole("link", { name: title, exact: true }).click();
   await page.getByRole("button", { name: "End session" }).click();
   await page
     .getByRole("dialog", { name: `End “${title}”?` })

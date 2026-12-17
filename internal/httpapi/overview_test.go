@@ -61,9 +61,9 @@ func TestTheAdminOverviewShowsWhoIsDoneAndHowManyWerePredicted(t *testing.T) {
 
 	got := g.overview(t)
 	want := []string{
-		"Ana claimed=true answered=true predicted=true 1/2",
-		"Ben claimed=true answered=true predicted=false 0/2",
-		"Cem claimed=true answered=true predicted=false 0/2",
+		"Ana claimed=true answered=true predicted=true 1/3",
+		"Ben claimed=true answered=true predicted=false 0/3",
+		"Cem claimed=true answered=true predicted=false 0/3",
 		"Dan claimed=true answered=false predicted=false 0/0",
 	}
 	if got.State != "open" || !slices.Equal(progress(got), want) {
@@ -71,14 +71,13 @@ func TestTheAdminOverviewShowsWhoIsDoneAndHowManyWerePredicted(t *testing.T) {
 	}
 
 	g.env.clock.Advance(time.Minute)
-	g.lockAnswersOf(t, 3)
 	if status := g.draft(t, 0, httpapi.PredictionDraft{
-		TargetID: g.id(3), QuestionID: q1.ID, Values: []httpapi.OptionValue{value(q1, 0, "60")},
+		TargetID: g.addPerson(t, "Eve"), QuestionID: q1.ID, Values: []httpapi.OptionValue{value(q1, 0, "60")},
 	}); status != http.StatusOK {
-		t.Fatalf("draft of Ana about Dan, who answered late: %d", status)
+		t.Fatalf("draft of Ana about Eve, added late: %d", status)
 	}
-	if row := progress(g.overview(t))[0]; row != "Ana claimed=true answered=true predicted=true 1/3" {
-		t.Errorf("after Dan answered late: %s, want Ana 1/3 (the draft about Dan is not locked)", row)
+	if row := progress(g.overview(t))[0]; row != "Ana claimed=true answered=true predicted=true 1/4" {
+		t.Errorf("after Eve was added: %s, want Ana 1/4 (the draft about Eve is not locked)", row)
 	}
 
 	unclaimed := newGroup(t)
@@ -104,11 +103,10 @@ func TestShowValuesGivesTheAdminOnlyTheLockedDataOfOnePerson(t *testing.T) {
 		t.Fatalf("lock predictions of Ana: %d", status)
 	}
 	g.env.clock.Advance(time.Minute)
-	g.lockAnswersOf(t, 2)
 	if status := g.draft(t, 0, httpapi.PredictionDraft{
-		TargetID: g.id(2), QuestionID: q1.ID, Values: []httpapi.OptionValue{value(q1, 1, "90")},
+		TargetID: g.addPerson(t, "Dan"), QuestionID: q1.ID, Values: []httpapi.OptionValue{value(q1, 1, "90")},
 	}); status != http.StatusOK {
-		t.Fatalf("draft of Ana about Cem: %d", status)
+		t.Fatalf("draft of Ana about Dan, added late: %d", status)
 	}
 
 	if status := g.draft(t, 1, httpapi.PredictionDraft{
@@ -162,11 +160,12 @@ func TestEndingDiscardsEveryDraftSoAReopenStartsWithoutThem(t *testing.T) {
 	}
 	g.env.clock.Advance(time.Minute)
 	g.lockAnswersOf(t, 2)
+	eve := g.addPerson(t, "Eve")
 	for _, d := range []struct {
 		person int
 		draft  httpapi.PredictionDraft
 	}{
-		{0, httpapi.PredictionDraft{TargetID: g.id(2), QuestionID: q1.ID, Values: []httpapi.OptionValue{value(q1, 1, "90")}}},
+		{0, httpapi.PredictionDraft{TargetID: eve, QuestionID: q1.ID, Values: []httpapi.OptionValue{value(q1, 1, "90")}}},
 		{1, httpapi.PredictionDraft{TargetID: g.id(0), QuestionID: q1.ID, Values: []httpapi.OptionValue{value(q1, 0, "90")}}},
 	} {
 		if status := g.draft(t, d.person, d.draft); status != http.StatusOK {

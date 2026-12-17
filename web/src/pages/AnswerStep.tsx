@@ -197,7 +197,7 @@ export function AnswersLocked({ session }: { session: ParticipantSession }) {
       <p className="break-words text-slate-600">{session.title}</p>
       <h1 className="text-3xl font-bold tracking-tight">Answers locked</h1>
       <p className="text-slate-700">
-        Your answers are final. Nobody else has locked their answers yet. Once someone does, you
+        Your answers are final. Nobody else is on the list yet. Once the host adds someone, you
         guess how they answered here. This page updates by itself.
       </p>
       <section aria-label="Your answers" className="rounded-2xl bg-slate-50 p-4">
