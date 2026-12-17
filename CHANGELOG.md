@@ -35,6 +35,8 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   option show a trash can instead of an X.
 - **Type the code right away**: the session code field on the home page is
   ready for typing when the page opens.
+- **Desktop layout for participants**: on a laptop the questions show side by
+  side and the prediction sliders are wider.
 
 ## [0.1.0] - 2026-11-28
 
