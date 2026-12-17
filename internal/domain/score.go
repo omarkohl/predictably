@@ -9,8 +9,10 @@ type Call struct {
 	Predictor, Target, Question, Answer int64
 	Probability                         *big.Rat
 	Brier                               *big.Rat
-	// Probabilities follow the order of the question's options.
+	// Probabilities and Set follow the order of the question's options; an
+	// option the predictor did not set shares the rest with the other unset ones.
 	Probabilities []*big.Rat
+	Set           []bool
 }
 
 type Standing struct {
@@ -101,15 +103,16 @@ func Score(s Session, all map[int64]Predictions) Results {
 					continue
 				}
 				values := map[int64]string{}
-				for _, o := range q.Options {
+				set := make([]bool, len(q.Options))
+				for i, o := range q.Options {
 					if v, ok := locked[PredictionKey{Target: target.ID, Question: q.ID, Option: o.ID}]; ok {
-						values[o.ID] = v
+						values[o.ID], set[i] = v, true
 					}
 				}
 				probabilities, ofAnswer := distribution(q, answer, values)
 				c := Call{
 					Predictor: predictor.ID, Target: target.ID, Question: q.ID, Answer: answer,
-					Probability: ofAnswer, Brier: brierOf(q, answer, probabilities), Probabilities: probabilities,
+					Probability: ofAnswer, Brier: brierOf(q, answer, probabilities), Probabilities: probabilities, Set: set,
 				}
 				r.Calls = append(r.Calls, c)
 				briers = append(briers, c.Brier)

@@ -15,6 +15,8 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   name to see that person's score, even on a phone that never joined.
 - **Login limit**: after 5 wrong admin passwords within a minute, logins pause
   for a minute; hosts already logged in are not affected.
+- **Download a session**: the host can save the answers, predictions and
+  scores of a session as JSON or CSV.
 
 ### Changed
 

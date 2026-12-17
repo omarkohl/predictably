@@ -130,6 +130,10 @@ function sessionPath(code: string): string {
   return `/api/admin/sessions/${encodeURIComponent(code)}`;
 }
 
+export function exportUrl(code: string, format: "json" | "csv"): string {
+  return `${sessionPath(code)}/export.${format}`;
+}
+
 export async function listSessions(): Promise<SessionSummary[]> {
   const res = await admin("GET", "/api/admin/sessions");
   return ((await res.json()) as SessionList).sessions;

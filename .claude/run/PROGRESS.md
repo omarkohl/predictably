@@ -1,6 +1,6 @@
 # Progress (older entries: jj history)
 
-Next: step 25 (export). Step 16 waits for the v0.1.0 tag.
+Next: no open step (16 is blocked). Step 16 waits for the v0.1.0 tag.
 
 ## Facts for later steps
 

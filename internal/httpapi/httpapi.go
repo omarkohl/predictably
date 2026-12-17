@@ -58,6 +58,8 @@ func (s *server) routes() []route {
 		{"GET /api/admin/sessions/{code}/persons/{person}/values", s.personValues},
 		{"GET /api/admin/sessions/{code}/results", s.adminResults},
 		{"GET /api/admin/sessions/{code}/results/persons/{person}", s.adminPersonResults},
+		{"GET /api/admin/sessions/{code}/export.json", s.exportJSON},
+		{"GET /api/admin/sessions/{code}/export.csv", s.exportCSV},
 		{"GET /api/sessions/{code}", s.participantSession},
 		{"POST /api/sessions/{code}/join", s.join},
 		{"POST /api/sessions/{code}/leave", s.leave},

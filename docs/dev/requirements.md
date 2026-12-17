@@ -51,10 +51,22 @@ is used for many groups, sessions, and questions.
    code, so the next claim is free and gets a new code.
 8. End the session at any time, also if some persons are not done.
 9. Reveal to all with one button.
-10. The admin participates as a normal person: they open the participant link
+10. Download a session in any state as JSON (title, code, state, questions
+    with options, persons with their locked answers and their scored
+    predictions, and after the reveal the score of each prediction, the
+    reference, ranking, predictability and unranked persons) or as CSV (one
+    row per predictor, target, question and option: probability in percent,
+    whether the predictor set it, and whether it is the target's real answer).
+    The predictions are those the scoring uses: every locked predictor about
+    every other person with a locked answer to the question, with unset options
+    sharing the rest and nothing set counting as uniform; values about persons
+    without a locked answer are left out. Drafts, devices and personal codes
+    are never exported. CSV cells that start with `=`, `+`, `-`, `@`, tab or CR
+    get a leading `'`, so spreadsheets do not run them as formulas.
+11. The admin participates as a normal person: they open the participant link
     and claim their own name. The admin cookie and the participant cookie are
     separate.
-11. Admin UI is mobile-first. In Ended and Revealed the read-only questions
+12. Admin UI is mobile-first. In Ended and Revealed the read-only questions
     and persons are collapsed behind "Show questions and persons".
 
 ### Participant
@@ -231,7 +243,6 @@ admin. Three tabs (prototype B, see [Prototypes](#prototypes)):
 
 ### Tag index
 
-- [DEFERRED] JSON/CSV export of a session.
 - [DEFERRED] Several hosts on one deployment (a super-admin creates events with their own
   admin). Today each group runs its own container.
 - [DEFERRED] The same person across sessions (for example a long-term ranking).

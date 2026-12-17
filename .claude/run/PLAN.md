@@ -21,10 +21,7 @@ Rules for every step:
   others; persons get an added-at time). 18 Personal 4-digit codes. 19 Leave this phone (Open
   only). 20 Results for anyone (Me tab name picker). 21 Admin login limit. 22 Keep
   drafts when ending. 23 Desktop layout. 24 Collapse
-  read-only editor.
-- [ ] 25 **Export**: admin downloads a session as JSON (questions, persons, locked answers and
-  predictions, scores when Revealed) and as CSV (one row per predictor, target, question, option:
-  probability and real answer). Any state, locked data only. Remove [DEFERRED] from requirements.
+  read-only editor. 25 Export (JSON, CSV).
 
 ## Blocked
 

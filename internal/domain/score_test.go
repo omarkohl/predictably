@@ -228,3 +228,23 @@ func TestTheGroupMeanOnAnAnswerAveragesWhatTheScoredPredictorsGaveIt(t *testing.
 		t.Errorf("mean on Ben's answer = %v, want 1/2 (uniform from Cem, Ana never locked)", got)
 	}
 }
+
+func TestEveryScoredCallHasTheFullDistributionAndMarksTheStoredOptions(t *testing.T) {
+	const ana, ben, cem = 1, 2, 3
+	s := domain.Session{State: domain.StateEnded, Questions: []domain.Question{yesNo}, Persons: []domain.Person{
+		person(ana, 11, scoringT0), person(ben, 12, scoringT0), person(cem, 11, scoringT0),
+	}}
+	all := map[int64]domain.Predictions{ana: {Values: about(ben, "70"), LockedAt: scoringT0.Add(time.Minute)}}
+
+	calls := domain.Score(s, all).Calls
+
+	got := make([]string, len(calls))
+	for i, c := range calls {
+		got[i] = fmt.Sprintf("%d→%d %s/%s %v", c.Predictor, c.Target,
+			c.Probabilities[0].RatString(), c.Probabilities[1].RatString(), c.Set)
+	}
+	want := []string{"1→2 7/10/3/10 [true false]", "1→3 1/2/1/2 [false false]"}
+	if !slices.Equal(got, want) {
+		t.Errorf("calls = %q, want %q (the unset option takes the rest, nothing stored is uniform)", got, want)
+	}
+}
