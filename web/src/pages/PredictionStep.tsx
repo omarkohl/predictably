@@ -12,6 +12,7 @@ import {
   distributionOf,
   draftValues,
   firstAtDefault,
+  firstAtDefaultIn,
   incomplete,
   loadBoard,
   lockPayload,
@@ -205,7 +206,7 @@ export function PredictionStep({
                 type="button"
                 aria-current={i === screen.question ? "true" : undefined}
                 onClick={() => {
-                  go({ question: i, target: 0 });
+                  go({ question: i, target: firstAtDefaultIn(board, q, targets) });
                 }}
                 className="max-w-[60%] shrink-0 truncate rounded-full border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 aria-[current]:border-indigo-600 aria-[current]:bg-indigo-600 aria-[current]:text-white"
               >

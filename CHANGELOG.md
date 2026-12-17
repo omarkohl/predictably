@@ -35,6 +35,8 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   option show a trash can instead of an X.
 - **Type right away**: the session code field on the home page and the admin
   password field are ready for typing when the page opens.
+- **Question tabs continue where you left off**: switching to another question
+  opens the first person not predicted yet there, not always the first person.
 - **Desktop layout for participants**: on a laptop the questions show side by
   side and the prediction sliders are wider.
 

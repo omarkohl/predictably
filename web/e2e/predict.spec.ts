@@ -67,3 +67,27 @@ test("a participant predicts everyone else person by person, keeps drafts throug
   await ana.reload();
   await expect(ana.getByRole("heading", { name: "Waiting for the reveal" })).toBeVisible();
 });
+
+test("a question tab opens the first person not predicted yet in that question", async ({
+  page,
+  browser,
+}) => {
+  await logInAsAdmin(page);
+  const code = await createTwoQuestionSession(page, `Tab night ${String(Date.now())}`, [
+    "Ana",
+    "Ben",
+    "Cy",
+  ]);
+  const ana = await answerAndLock(browser, code, "Ana");
+  await expect(ana.getByRole("dialog", { name: "Lock your answers?" })).toBeHidden();
+  const first = ((await ana.getByRole("heading", { level: 2 }).textContent()) ?? "").trim();
+  const second = first === "Ben" ? "Cy" : "Ben";
+  await ana.getByRole("button", { name: "Likely Tea" }).click();
+
+  const tabs = ana.getByRole("navigation", { name: "Questions" });
+  await tabs.getByRole("button", { name: "One box or two?" }).click();
+  await expect(ana.getByRole("heading", { level: 2, name: first })).toBeVisible();
+  await tabs.getByRole("button", { name: "Tea or coffee?" }).click();
+
+  await expect(ana.getByRole("heading", { level: 2, name: second })).toBeVisible();
+});
