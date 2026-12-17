@@ -45,7 +45,10 @@ Image tags: `latest`, a version such as `0.1.0`, or a minor series such as
 | `PORT`           | `8080`  | Port the app listens on inside the container. |
 | `DATA_DIR`       | `/data` | Directory of the database file.               |
 
-Changing `ADMIN_PASSWORD` logs out every host device.
+Changing `ADMIN_PASSWORD` logs out every host device. After 5 wrong passwords
+within a minute, the login waits a minute for everyone. Someone who keeps
+guessing can block new logins as long as they go on; hosts already logged in
+are not affected.
 
 All data is in one SQLite database, `predictably.db`, in `DATA_DIR` (the
 `predictably-data` volume above). The container runs as user 65532. If you

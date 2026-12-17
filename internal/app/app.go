@@ -22,7 +22,8 @@ type App struct {
 	random        Random
 	adminPassword [sha256.Size]byte
 	sessionKey    []byte
-	codeTries     codeTries
+	codeTries     *tries
+	loginTries    *tries
 }
 
 func New(ctx context.Context, cfg Config) (*App, error) {
@@ -39,6 +40,8 @@ func New(ctx context.Context, cfg Config) (*App, error) {
 		random:        cfg.Random,
 		adminPassword: sha256.Sum256([]byte(cfg.AdminPassword)),
 		sessionKey:    mac.Sum(nil),
+		codeTries:     &tries{max: maxCodeTries, window: codeTryWindow},
+		loginTries:    &tries{max: maxLogins, window: loginWindow},
 	}, nil
 }
 

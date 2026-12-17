@@ -13,6 +13,8 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the next person; the host sees every code.
 - **Results for everyone**: after the reveal, anyone with the link can pick a
   name to see that person's score, even on a phone that never joined.
+- **Login limit**: after 5 wrong admin passwords within a minute, logins pause
+  for a minute; hosts already logged in are not affected.
 
 ### Changed
 

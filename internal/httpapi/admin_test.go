@@ -2,9 +2,11 @@ package httpapi_test
 
 import (
 	"encoding/json"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -170,5 +172,61 @@ func TestLogoutClearsTheAdminCookie(t *testing.T) {
 	cleared := responseAdminCookie(rec)
 	if rec.Code != http.StatusNoContent || cleared == nil || cleared.MaxAge >= 0 || cleared.Value != "" {
 		t.Errorf("logout: %d, cookie %+v; want 204 and an expired, empty cookie", rec.Code, cleared)
+	}
+}
+
+func TestFiveWrongPasswordsBlockLoginsForAMinute(t *testing.T) {
+	env := newTestEnv(t)
+	kept := adminCookie(t, env.handler)
+	for i := range 5 {
+		if rec := logIn(t, env.handler, "wrong"); rec.Code != http.StatusUnauthorized {
+			t.Fatalf("wrong password %d: %d, want 401", i+1, rec.Code)
+		}
+	}
+
+	rec := logIn(t, env.handler, testPassword)
+	if rec.Code != http.StatusTooManyRequests || responseAdminCookie(rec) != nil {
+		t.Errorf("the right password after 5 wrong ones: %d, want 429 without a cookie", rec.Code)
+	}
+	if got := send(t, env.handler, http.MethodGet, "/api/admin/session", "", kept).Code; got != http.StatusNoContent {
+		t.Errorf("an existing admin cookie meanwhile: %d, want 204", got)
+	}
+	env.clock.Advance(time.Minute)
+	if rec := logIn(t, env.handler, testPassword); rec.Code != http.StatusNoContent {
+		t.Errorf("the right password a minute later: %d, want 204", rec.Code)
+	}
+}
+
+func TestRightPasswordsDoNotCountTowardsTheLoginLimit(t *testing.T) {
+	env := newTestEnv(t)
+	for i := range 10 {
+		if rec := logIn(t, env.handler, testPassword); rec.Code != http.StatusNoContent {
+			t.Fatalf("login %d: %d, want 204", i+1, rec.Code)
+		}
+	}
+}
+
+func TestParallelWrongPasswordsStillStopAfterFive(t *testing.T) {
+	env := newTestEnv(t)
+	body, err := json.Marshal(httpapi.LoginRequest{Password: "wrong"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	statuses := make(chan int, 20)
+	var wg sync.WaitGroup
+	for range 20 {
+		wg.Go(func() {
+			statuses <- send(t, env.handler, http.MethodPost, "/api/login", string(body)).Code
+		})
+	}
+	wg.Wait()
+	close(statuses)
+
+	counts := map[int]int{}
+	for status := range statuses {
+		counts[status]++
+	}
+	if want := map[int]int{http.StatusUnauthorized: 5, http.StatusTooManyRequests: 15}; !maps.Equal(counts, want) {
+		t.Errorf("statuses = %v, want %v", counts, want)
 	}
 }

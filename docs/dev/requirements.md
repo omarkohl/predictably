@@ -28,7 +28,11 @@ is used for many groups, sessions, and questions.
 ### Admin
 
 1. Log in with the password from env var `ADMIN_PASSWORD`. Signed session
-   cookie.
+   cookie. A login is refused ("Too many tries. Wait a minute and try
+   again.") while there were 5 wrong passwords in the last minute; refused
+   logins do not count. The limit is global, not per address, so a steady
+   attacker blocks new logins as long as the attack goes on. Logged-in
+   devices are not affected.
 2. Home page: list of all sessions, newest first, with state and date.
    Actions: create, duplicate, delete (confirmation, cascade delete).
 3. Duplicate copies questions, options, and names. It does not copy answers or
