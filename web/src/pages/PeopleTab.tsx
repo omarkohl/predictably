@@ -12,7 +12,7 @@ export function PeopleTab({ results, meId }: { results: Results; meId?: number |
         People
       </h2>
       <p className="text-sm text-slate-600">Tap a person to see their answers and predictions.</p>
-      <ol aria-labelledby={id} className="flex flex-col gap-2">
+      <ol aria-labelledby={id} className="grid grid-cols-1 gap-2 @3xl:grid-cols-2 @4xl:grid-cols-3">
         {results.people.map((p) => (
           <li key={p.personId}>
             <Link

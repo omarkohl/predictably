@@ -32,18 +32,20 @@ export function ResultsPage({ session }: { session: ParticipantSession }) {
     [session.code],
   );
   return (
-    <ParticipantFrame title={`Results · ${session.title}`}>
+    <ParticipantFrame title={`Results · ${session.title}`} wide>
       <p className="-mt-2 break-words text-slate-600">{session.title}</p>
       <ResultsTabs
         loadResults={loadResults}
         loadPerson={loadPerson}
         meId={session.meId === 0 ? picked : session.meId}
         me={(results) => (
-          <MeTab
-            results={results}
-            session={session}
-            onPick={session.meId === 0 ? pick : undefined}
-          />
+          <div className="flex flex-col gap-5 @3xl:max-w-2xl">
+            <MeTab
+              results={results}
+              session={session}
+              onPick={session.meId === 0 ? pick : undefined}
+            />
+          </div>
         )}
       />
     </ParticipantFrame>
