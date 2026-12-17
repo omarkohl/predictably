@@ -88,6 +88,16 @@ test("participants choose their names on their own phones, and the admin release
   await expect(second.getByRole("heading", { name: "Who are you?" })).toBeVisible();
 });
 
+test("the code can be typed right away on the home page", async ({ browser }) => {
+  const phone = await newPhone(browser);
+  await phone.goto("/");
+
+  await phone.keyboard.type("22222");
+  await phone.keyboard.press("Enter");
+
+  await expect(phone.getByRole("heading", { name: "Session not found" })).toBeVisible();
+});
+
 test("a wrong code shows not found and a draft shows not open yet", async ({ page, browser }) => {
   const title = `Later ${String(Date.now())}`;
   await logInAsAdmin(page);
