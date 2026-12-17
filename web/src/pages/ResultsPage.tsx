@@ -1,4 +1,4 @@
-import { useCallback, useId } from "react";
+import { useCallback, useId, useState } from "react";
 import { Link } from "react-router";
 
 import { getPersonResults, getResults } from "../api/client";
@@ -7,8 +7,26 @@ import { ParticipantFrame } from "../components/ParticipantFrame";
 import { ResultsTabs } from "./ResultsTabs";
 import { percent, rankText, scaleMax, score, verdict } from "../domain/results";
 
+function pickedKey(code: string) {
+  return `predictably.results-as.${code}`;
+}
+
+function storedPick(session: ParticipantSession): number {
+  const id = Number(localStorage.getItem(pickedKey(session.code)));
+  return session.persons.some((p) => p.id === id) ? id : 0;
+}
+
 export function ResultsPage({ session }: { session: ParticipantSession }) {
-  const loadResults = useCallback(() => getResults(session.code), [session.code]);
+  const [picked, setPicked] = useState(() => (session.meId === 0 ? storedPick(session) : 0));
+  const pick = useCallback(
+    (id: number) => {
+      if (id === 0) localStorage.removeItem(pickedKey(session.code));
+      else localStorage.setItem(pickedKey(session.code), String(id));
+      setPicked(id);
+    },
+    [session.code],
+  );
+  const loadResults = useCallback(() => getResults(session.code, picked), [session.code, picked]);
   const loadPerson = useCallback(
     (id: number) => getPersonResults(session.code, id),
     [session.code],
@@ -19,33 +37,54 @@ export function ResultsPage({ session }: { session: ParticipantSession }) {
       <ResultsTabs
         loadResults={loadResults}
         loadPerson={loadPerson}
-        meId={session.meId}
-        me={(results) => <MeTab results={results} session={session} />}
+        meId={session.meId === 0 ? picked : session.meId}
+        me={(results) => (
+          <MeTab
+            results={results}
+            session={session}
+            onPick={session.meId === 0 ? pick : undefined}
+          />
+        )}
       />
     </ParticipantFrame>
   );
 }
 
-function MeTab({ results, session }: { results: Results; session: ParticipantSession }) {
+function MeTab({
+  results,
+  session,
+  onPick,
+}: {
+  results: Results;
+  session: ParticipantSession;
+  onPick: ((id: number) => void) | undefined;
+}) {
   const me = results.me;
-  if (me.personId === 0) {
-    return (
-      <p className="text-slate-700">
-        You did not take part from this phone, so there is no score for you here.
-      </p>
-    );
-  }
+  if (me.personId === 0) return onPick && <WhoAreYou session={session} onPick={onPick} />;
+  const person = session.persons.find((p) => p.id === me.personId);
+  const notYou = onPick !== undefined && (
+    <button
+      type="button"
+      onClick={() => {
+        onPick(0);
+      }}
+      className="self-end text-sm text-indigo-700 underline"
+    >
+      Not {me.name}?
+    </button>
+  );
   if (!me.scored) {
     return (
       <>
+        {notYou}
         <div className="flex flex-col gap-3 rounded-2xl bg-slate-100 p-5">
           <p className="text-2xl font-bold">No score for you</p>
           <p className="text-slate-700">
-            {session.predictionsLocked
+            {person?.predicted
               ? "There was nobody for you to predict, so you have no score and are not ranked."
               : "You did not lock your predictions, so you have no score and are not ranked."}
           </p>
-          {session.answersLocked && (
+          {person?.answered && (
             <p className="text-slate-700">
               The others were still scored on how they predicted you.
             </p>
@@ -57,11 +96,44 @@ function MeTab({ results, session }: { results: Results; session: ParticipantSes
   }
   return (
     <>
+      {notYou}
       <ScoreCard me={me} results={results} />
       <AllMyPredictions personId={me.personId} />
       <Explanation reference={results.reference} />
       <Calls title="Best calls" tone="good" calls={me.bestCalls} />
       <Calls title="Biggest misses" tone="bad" calls={me.biggestMisses} />
+    </>
+  );
+}
+
+function WhoAreYou({
+  session,
+  onPick,
+}: {
+  session: ParticipantSession;
+  onPick: (id: number) => void;
+}) {
+  return (
+    <>
+      <h2 className="text-xl font-bold">Who are you?</h2>
+      <p className="text-slate-700">
+        Pick your name to see your score here. All results are visible to the group now.
+      </p>
+      <ul className="flex flex-col gap-2">
+        {session.persons.map((p) => (
+          <li key={p.id}>
+            <button
+              type="button"
+              onClick={() => {
+                onPick(p.id);
+              }}
+              className="flex h-14 w-full items-center rounded-xl border border-slate-300 px-4 text-left text-lg font-semibold text-slate-900"
+            >
+              <span className="truncate">{p.name}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
     </>
   );
 }

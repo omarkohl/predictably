@@ -11,6 +11,8 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Personal codes**: each participant gets a 4-digit code when they pick their
   name, and can continue on another phone with it or leave a shared phone to
   the next person; the host sees every code.
+- **Results for everyone**: after the reveal, anyone with the link can pick a
+  name to see that person's score, even on a phone that never joined.
 
 ### Changed
 

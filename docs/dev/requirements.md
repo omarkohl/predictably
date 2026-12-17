@@ -146,8 +146,11 @@ admin. Three tabs (prototype B, see [Prototypes](#prototypes)):
 
 - **Me** (default): score, rank, uniform reference; the 3 biggest misses and
   the 3 best calls; a button to all own predictions (opens own person page).
+  A phone without a name (for example a visitor) asks "Who are you?" and
+  shows the picked person's Me tab, without a code: all data is public after
+  the reveal. The phone keeps the choice; "Not X?" changes it.
 - **Group**: answer distribution per question, full ranking (own row
-  highlighted), most and least predictable person.
+  highlighted, or the picked person's), most and least predictable person.
 - **People**: list of all persons sorted by rank, with their answers, rank and
   score. Tap a person: their answers with the mean probability the group gave
   each real answer; their predictions about everyone, per question, as

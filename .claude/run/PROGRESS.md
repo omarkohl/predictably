@@ -1,6 +1,6 @@
 # Progress (older entries: jj history)
 
-Next: step 20 (results for anyone). Step 16 waits for the v0.1.0 tag.
+Next: step 21 (admin login limit). Step 16 waits for the v0.1.0 tag.
 
 ## Facts for later steps
 
@@ -42,6 +42,9 @@ Next: step 20 (results for anyone). Step 16 waits for the v0.1.0 tag.
   `Person.Claimed()` (device or code) drives "taken" and the admin's Claimed/Release. The frame
   calls `LeftContext` (ParticipantPage remounts its screens); Leave waits for unsaved drafts
   (`drafts` prop of ParticipantFrame).
+- Results for anyone (step 20): `GET /api/sessions/{code}/results?as=<personId>` gives that
+  person's Me data (404 unknown, 409 before the reveal); a phone with a name ignores `as`. The
+  pick is in localStorage `predictably.results-as.<code>` (ResultsPage.tsx).
 - Docker here: start `dockerd`; build a copy of the Dockerfile with the proxy CA
   (`docker build --network host --build-context ca=/root/.ccr -f <copy> -t predictably:dev .`,
   the copy adds `COPY --from=ca ca-bundle.crt` for node via `NODE_EXTRA_CA_CERTS` and over

@@ -205,8 +205,9 @@ export async function getScreen(code: string): Promise<Screen> {
   return (await res.json()) as Screen;
 }
 
-export async function getResults(code: string): Promise<Results> {
-  const res = await participant("GET", `${publicPath(code)}/results`);
+export async function getResults(code: string, as = 0): Promise<Results> {
+  const query = as === 0 ? "" : `?as=${String(as)}`;
+  const res = await participant("GET", `${publicPath(code)}/results${query}`);
   return (await res.json()) as Results;
 }
 
