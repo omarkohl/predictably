@@ -8,11 +8,11 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- **Personal codes**: each participant gets a 4-digit code when they pick their
-  name, and can continue on another phone with it or leave a shared phone to
-  the next person; the host sees every code.
+- **Personal PINs**: each participant gets a 4-digit PIN when they pick their
+  name, and can continue on another device with it or leave a shared device to
+  the next person; the host sees every PIN.
 - **Results for everyone**: after the reveal, anyone with the link can pick a
-  name to see that person's score, even on a phone that never joined.
+  name to see that person's score, even on a device that never joined.
 - **Login limit**: after 5 wrong admin passwords within a minute, logins pause
   for a minute; hosts already logged in are not affected.
 - **Download a session**: the host can save the answers, predictions and
@@ -31,6 +31,8 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   width, with the session editor beside the state and overview.
 - **Shorter session page after the end**: the read-only questions and persons
   are folded away behind "Show questions and persons".
+- **Device, not phone**: texts no longer assume a phone, since some
+  participants use a laptop or tablet.
 - **Pointer on everything clickable**: the mouse pointer now changes on every
   button, not only on links.
 - **Trash icon for delete**: the buttons that remove a person, question or

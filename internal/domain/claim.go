@@ -12,8 +12,8 @@ var (
 	ErrNameTaken     = errors.New("this name was already chosen on another device")
 	ErrAlreadyJoined = errors.New("this device already chose another name in this session")
 	ErrUnknownPerson = errors.New("person not found")
-	ErrCodeNeeded    = errors.New("this name was already chosen: enter its code to continue on this phone")
-	ErrWrongCode     = errors.New("this code is wrong")
+	ErrCodeNeeded    = errors.New("this name was already chosen: enter its PIN to continue on this device")
+	ErrWrongCode     = errors.New("this PIN is wrong")
 )
 
 func PersonalCode(random [8]byte) string {

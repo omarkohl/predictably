@@ -165,11 +165,11 @@ function ParticipantScreens() {
   if (me !== undefined && newCode !== null) {
     return (
       <Frame title={session.title}>
-        <h1 className="text-3xl font-bold tracking-tight">Remember your code</h1>
-        <p className="text-slate-700">You are {me.name}. Your personal code is</p>
+        <h1 className="text-3xl font-bold tracking-tight">Remember your PIN</h1>
+        <p className="text-slate-700">You are {me.name}. Your PIN is</p>
         <p className="text-center font-mono text-6xl font-bold tracking-widest">{newCode}</p>
         <p className="text-slate-700">
-          Remember it to continue on another phone. You also see it at the top of the page.
+          Remember it to continue on another device. You also see it at the top of the page.
         </p>
         <button
           type="button"
@@ -306,11 +306,11 @@ function Welcome({
         return;
       }
       if (err instanceof RefusedError && err.status === 403) {
-        setError("This code is wrong.");
+        setError("This PIN is wrong.");
         return;
       }
       if (err instanceof RefusedError && err.status === 429) {
-        setError("Too many wrong codes. Wait 10 minutes and try again.");
+        setError("Too many wrong PINs. Wait 10 minutes and try again.");
         return;
       }
       if (err instanceof RefusedError && (err.status === 404 || err.status === 409)) {
@@ -355,11 +355,11 @@ function Welcome({
         </ul>
       )}
       <p className="text-sm text-slate-600">
-        Your name is not listed, or you forgot your code? Ask the host.
+        Your name is not listed, or you forgot your PIN? Ask the host.
       </p>
       {choosing !== null && needsCode && (
         <ConfirmDialog
-          title={`Enter ${choosing.name}’s code`}
+          title={`Enter ${choosing.name}’s PIN`}
           confirmLabel={`Continue as ${choosing.name}`}
           tone="primary"
           busy={busy}
@@ -372,11 +372,11 @@ function Welcome({
           }}
         >
           <p>
-            {choosing.name} was already chosen. Enter {choosing.name}’s 4-digit code. A phone that
+            {choosing.name} was already chosen. Enter {choosing.name}’s 4-digit PIN. A device that
             holds the name then loses it.
           </p>
           <label className="mt-3 flex flex-col gap-1.5 font-medium">
-            Code
+            PIN
             <input
               value={personal}
               onChange={(e) => {
@@ -407,8 +407,8 @@ function Welcome({
             setChoosing(null);
           }}
         >
-          This phone then answers and predicts as {choosing.name}. You get a code to continue on
-          another phone.
+          This device then answers and predicts as {choosing.name}. You get a PIN to continue on
+          another device.
         </ConfirmDialog>
       )}
     </Frame>

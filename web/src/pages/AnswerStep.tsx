@@ -18,7 +18,8 @@ function chosenLabel(q: Question, choices: Choices): string {
 const statusText: Record<SyncStatus, string> = {
   saved: "Your choices are saved.",
   saving: "Saving…",
-  offline: "No connection. Your choices stay on this phone and are saved once you are back online.",
+  offline:
+    "No connection. Your choices stay on this device and are saved once you are back online.",
 };
 
 export function AnswerStep({

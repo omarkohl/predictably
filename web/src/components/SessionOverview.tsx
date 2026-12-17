@@ -108,17 +108,17 @@ export function SessionOverview({ code, questions, overview, stale, failure }: P
                     {!p.claimed && <p className="text-sm text-slate-500">Name not chosen yet</p>}
                     {p.code !== "" &&
                       (codeOf === p.id ? (
-                        <p className="font-mono text-sm text-slate-600">{`Personal code ${p.code}`}</p>
+                        <p className="font-mono text-sm text-slate-600">{`PIN ${p.code}`}</p>
                       ) : (
                         <button
                           type="button"
-                          aria-label={`Show the code of ${p.name}`}
+                          aria-label={`Show the PIN of ${p.name}`}
                           onClick={() => {
                             setCodeOf(p.id);
                           }}
                           className="text-sm font-medium text-indigo-700 underline"
                         >
-                          Show code
+                          Show PIN
                         </button>
                       ))}
                   </div>
