@@ -45,10 +45,10 @@ test("participants choose their names on their own phones, and the admin release
     .getByRole("button", { name: "Yes, I am Ana" })
     .click();
   await expect(first.getByRole("heading", { name: "Remember your PIN" })).toBeVisible();
-  const personal = ((await first.getByText(/^\d{4}$/).textContent()) ?? "").trim();
+  const pin = ((await first.getByText(/^\d{4}$/).textContent()) ?? "").trim();
   await first.getByRole("button", { name: "Got it" }).click();
   await expect(first.getByText(/^Hi Ana!/)).toBeVisible();
-  await expect(first.getByText(`You are Ana · PIN ${personal}`)).toBeVisible();
+  await expect(first.getByText(`You are Ana · PIN ${pin}`)).toBeVisible();
   await first.reload();
   await expect(first.getByText(/^Hi Ana!/)).toBeVisible();
 
@@ -57,19 +57,19 @@ test("participants choose their names on their own phones, and the admin release
   await expect(second.getByRole("button", { name: "Ana" })).toContainText("taken");
   await second.getByRole("button", { name: "Ana" }).click();
   const ask = second.getByRole("dialog", { name: "Enter Ana’s PIN" });
-  await ask.getByLabel("PIN").fill(personal === "0000" ? "1111" : "0000");
+  await ask.getByLabel("PIN").fill(pin === "0000" ? "1111" : "0000");
   await ask.getByRole("button", { name: "Continue as Ana" }).click();
   await expect(ask.getByRole("alert")).toHaveText("This PIN is wrong.");
-  await ask.getByLabel("PIN").fill(personal);
+  await ask.getByLabel("PIN").fill(pin);
   await ask.getByRole("button", { name: "Continue as Ana" }).click();
   await expect(second.getByText(/^Hi Ana!/)).toBeVisible();
-  await expect(second.getByText(`You are Ana · PIN ${personal}`)).toBeVisible();
+  await expect(second.getByText(`You are Ana · PIN ${pin}`)).toBeVisible();
   await first.reload();
   await expect(first.getByRole("heading", { name: "Who are you?" })).toBeVisible();
 
   await page.reload();
   await page.getByRole("button", { name: "Show the PIN of Ana" }).click();
-  await expect(page.getByText(`PIN ${personal}`)).toBeVisible();
+  await expect(page.getByText(`PIN ${pin}`)).toBeVisible();
   await page.getByRole("button", { name: "Release Ana’s name" }).click();
   await page
     .getByRole("dialog", { name: "Release Ana’s name?" })

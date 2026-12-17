@@ -37,10 +37,10 @@ export function ParticipantFrame({
       <title>{`${title} · Predictably`}</title>
       <div className="flex items-baseline justify-between gap-3">
         <p className="font-bold text-indigo-600">Predictably</p>
-        {me !== undefined && session?.myCode && (
+        {me !== undefined && session?.myPin && (
           <p className="flex min-w-0 text-sm text-slate-600">
             <span className="truncate">You are {me.name}</span>
-            <span className="shrink-0 whitespace-pre">{` · PIN ${session.myCode}`}</span>
+            <span className="shrink-0 whitespace-pre">{` · PIN ${session.myPin}`}</span>
           </p>
         )}
       </div>
@@ -109,7 +109,7 @@ function LeaveDialog({
       }}
       onCancel={onCancel}
     >
-      <p>Remember PIN {session.myCode} to come back.</p>
+      <p>Remember PIN {session.myPin} to come back.</p>
       {drafts !== "saved" && (
         <p className="mt-2 font-medium text-amber-800">
           {drafts === "offline"

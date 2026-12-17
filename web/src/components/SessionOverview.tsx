@@ -36,7 +36,7 @@ export function SessionOverview({ code, questions, overview, stale, failure }: P
   const headingId = useId();
   const [asking, setAsking] = useState<PersonProgress | null>(null);
   // Hidden by default: the host may show this page on a projector.
-  const [codeOf, setCodeOf] = useState<number | null>(null);
+  const [pinOf, setPinOf] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [shown, setShown] = useState<{ name: string; values: QuestionValues[] } | null>(null);
@@ -106,15 +106,15 @@ export function SessionOverview({ code, questions, overview, stale, failure }: P
                   <div className="min-w-0">
                     <p className="font-semibold break-words">{p.name}</p>
                     {!p.claimed && <p className="text-sm text-slate-500">Name not chosen yet</p>}
-                    {p.code !== "" &&
-                      (codeOf === p.id ? (
-                        <p className="font-mono text-sm text-slate-600">{`PIN ${p.code}`}</p>
+                    {p.pin !== "" &&
+                      (pinOf === p.id ? (
+                        <p className="font-mono text-sm text-slate-600">{`PIN ${p.pin}`}</p>
                       ) : (
                         <button
                           type="button"
                           aria-label={`Show the PIN of ${p.name}`}
                           onClick={() => {
-                            setCodeOf(p.id);
+                            setPinOf(p.id);
                           }}
                           className="text-sm font-medium text-indigo-700 underline"
                         >

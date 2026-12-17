@@ -195,12 +195,12 @@ func loadSession(ctx context.Context, q querier, code string) (domain.Session, e
 		return domain.Session{}, err
 	}
 	persons := map[int64]int{}
-	err = scanEach(ctx, q, `SELECT id, name, device, answers_locked_at, order_seed, predictions_locked_at, added_at, code
+	err = scanEach(ctx, q, `SELECT id, name, device, answers_locked_at, order_seed, predictions_locked_at, added_at, pin
 		FROM person WHERE session_id = ? ORDER BY position`,
 		s.ID, func(rows *sql.Rows) error {
 			p := domain.Person{Answers: map[int64]int64{}}
 			var locked, predicted, added int64
-			if err := rows.Scan(&p.ID, &p.Name, &p.Device, &locked, &p.OrderSeed, &predicted, &added, &p.Code); err != nil {
+			if err := rows.Scan(&p.ID, &p.Name, &p.Device, &locked, &p.OrderSeed, &predicted, &added, &p.PIN); err != nil {
 				return err //nolint:wrapcheck // scanEach wraps it
 			}
 			if added != 0 {
@@ -322,10 +322,10 @@ func writeContent(ctx context.Context, q querier, current, next domain.Session) 
 			added = p.AddedAt.UnixNano()
 		}
 		id, err := upsert(ctx, q, p.ID,
-			"INSERT INTO person (session_id, position, name, device, answers_locked_at, order_seed, added_at, code) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-			[]any{current.ID, i, p.Name, p.Device, locked, seed(p), added, p.Code},
-			"UPDATE person SET position = ?, name = ?, device = ?, answers_locked_at = ?, order_seed = ?, code = ? WHERE id = ?",
-			[]any{i, p.Name, p.Device, locked, seed(p), p.Code, p.ID})
+			"INSERT INTO person (session_id, position, name, device, answers_locked_at, order_seed, added_at, pin) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+			[]any{current.ID, i, p.Name, p.Device, locked, seed(p), added, p.PIN},
+			"UPDATE person SET position = ?, name = ?, device = ?, answers_locked_at = ?, order_seed = ?, pin = ? WHERE id = ?",
+			[]any{i, p.Name, p.Device, locked, seed(p), p.PIN, p.ID})
 		if err != nil {
 			return err
 		}

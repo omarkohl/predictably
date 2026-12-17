@@ -47,7 +47,7 @@ function ParticipantScreens() {
   const [attempt, setAttempt] = useState(0);
   const loads = useRef(0);
   const [adding, setAdding] = useState(false);
-  const [newCode, setNewCode] = useState<string | null>(null);
+  const [newPin, setNewPin] = useState<string | null>(null);
   const setLoad = useCallback((next: Load) => {
     loads.current += 1;
     setLoadNow(next);
@@ -162,19 +162,19 @@ function ParticipantScreens() {
       </Frame>
     );
   }
-  if (me !== undefined && newCode !== null) {
+  if (me !== undefined && newPin !== null) {
     return (
       <Frame title={session.title}>
         <h1 className="text-3xl font-bold tracking-tight">Remember your PIN</h1>
         <p className="text-slate-700">You are {me.name}. Your PIN is</p>
-        <p className="text-center font-mono text-6xl font-bold tracking-widest">{newCode}</p>
+        <p className="text-center font-mono text-6xl font-bold tracking-widest">{newPin}</p>
         <p className="text-slate-700">
           Remember it to continue on another device. You also see it at the top of the page.
         </p>
         <button
           type="button"
           onClick={() => {
-            setNewCode(null);
+            setNewPin(null);
           }}
           className="h-12 rounded-lg bg-indigo-600 font-semibold text-white"
         >
@@ -261,7 +261,7 @@ function ParticipantScreens() {
     <Welcome
       session={session}
       onJoined={(s, fresh) => {
-        if (fresh) setNewCode(s.myCode);
+        if (fresh) setNewPin(s.myPin);
         setLoad({ kind: "ready", session: s });
       }}
       onStale={refreshQuietly}
@@ -279,15 +279,15 @@ function Welcome({
   onStale: () => void;
 }) {
   const [choosing, setChoosing] = useState<ParticipantPerson | null>(null);
-  const [needsCode, setNeedsCode] = useState(false);
-  const [personal, setPersonal] = useState("");
+  const [needsPin, setNeedsPin] = useState(false);
+  const [pin, setPin] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   function choose(person: ParticipantPerson) {
     setError(null);
-    setPersonal("");
-    setNeedsCode(person.taken);
+    setPin("");
+    setNeedsPin(person.taken);
     setChoosing(person);
   }
 
@@ -295,13 +295,13 @@ function Welcome({
     setBusy(true);
     setError(null);
     try {
-      const joined = await joinSession(session.code, person.id, needsCode ? personal.trim() : "");
-      onJoined(joined, !needsCode);
+      const joined = await joinSession(session.code, person.id, needsPin ? pin.trim() : "");
+      onJoined(joined, !needsPin);
     } catch (err) {
       setBusy(false);
       if (err instanceof RefusedError && err.status === 401) {
-        setNeedsCode(true);
-        setError(`Someone chose ${person.name} meanwhile. Enter the code to continue.`);
+        setNeedsPin(true);
+        setError(`Someone chose ${person.name} meanwhile. Enter the PIN to continue.`);
         onStale();
         return;
       }
@@ -357,7 +357,7 @@ function Welcome({
       <p className="text-sm text-slate-600">
         Your name is not listed, or you forgot your PIN? Ask the host.
       </p>
-      {choosing !== null && needsCode && (
+      {choosing !== null && needsPin && (
         <ConfirmDialog
           title={`Enter ${choosing.name}’s PIN`}
           confirmLabel={`Continue as ${choosing.name}`}
@@ -378,9 +378,9 @@ function Welcome({
           <label className="mt-3 flex flex-col gap-1.5 font-medium">
             PIN
             <input
-              value={personal}
+              value={pin}
               onChange={(e) => {
-                setPersonal(e.target.value);
+                setPin(e.target.value);
               }}
               onKeyDown={(e) => {
                 if (e.key === "Enter") void confirm(choosing);
@@ -393,7 +393,7 @@ function Welcome({
           </label>
         </ConfirmDialog>
       )}
-      {choosing !== null && !needsCode && (
+      {choosing !== null && !needsPin && (
         <ConfirmDialog
           title={`Are you ${choosing.name}?`}
           confirmLabel={`Yes, I am ${choosing.name}`}

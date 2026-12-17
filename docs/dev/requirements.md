@@ -44,11 +44,11 @@ is used for many groups, sessions, and questions.
 6. "Show values" per person shows the data, with the warning "You are a
    participant. This shows the data of X before the reveal."
 7. Add persons at any time while Open. Delete a person with a confirmation
-   dialog; cascade delete all related data. The overview shows the personal
-   code of each claimed name (including a name that left its phone) after a
-   "Show code" tap (the page may be on a projector). Release a claimed name
-   (for example, the person forgot the code): this clears the device and the
-   code, so the next claim is free and gets a new code.
+   dialog; cascade delete all related data. The overview shows the PIN of
+   each claimed name (including a name that left its device) after a "Show
+   PIN" tap (the page may be on a projector). Release a claimed name (for
+   example, the person forgot the PIN): this clears the device and the PIN, so
+   the next claim is free and gets a new PIN.
 8. End the session at any time, also if some persons are not done.
 9. Reveal to all with one button.
 10. Download a session in any state as JSON (title, code, state, questions

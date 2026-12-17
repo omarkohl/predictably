@@ -12,17 +12,17 @@ var (
 	ErrNameTaken     = errors.New("this name was already chosen on another device")
 	ErrAlreadyJoined = errors.New("this device already chose another name in this session")
 	ErrUnknownPerson = errors.New("person not found")
-	ErrCodeNeeded    = errors.New("this name was already chosen: enter its PIN to continue on this device")
-	ErrWrongCode     = errors.New("this PIN is wrong")
+	ErrPINNeeded     = errors.New("this name was already chosen: enter its PIN to continue on this device")
+	ErrWrongPIN      = errors.New("this PIN is wrong")
 )
 
-func PersonalCode(random [8]byte) string {
+func NewPIN(random [8]byte) string {
 	return fmt.Sprintf("%04d", binary.LittleEndian.Uint64(random[:])%10000)
 }
 
-// Claimed includes a name that left its phone: it still needs its code.
+// Claimed includes a name that left its phone: it still needs its PIN.
 func (p Person) Claimed() bool {
-	return p.Device != "" || p.Code != ""
+	return p.Device != "" || p.PIN != ""
 }
 
 func (s Session) PersonOf(device string) (Person, bool) {
@@ -37,9 +37,9 @@ func (s Session) PersonOf(device string) (Person, bool) {
 	return Person{}, false
 }
 
-// Claim gives a free name to the device with newCode. A name with a code moves
+// Claim gives a free name to the device with newPIN. A name with a PIN moves
 // to the device that knows it, so a participant can change phones.
-func Claim(s Session, personID int64, device, code, newCode string) (Session, error) {
+func Claim(s Session, personID int64, device, pin, newPIN string) (Session, error) {
 	if s.State != StateOpen {
 		return Session{}, ErrNotOpen
 	}
@@ -54,23 +54,23 @@ func Claim(s Session, personID int64, device, code, newCode string) (Session, er
 		return Session{}, ErrAlreadyJoined
 	}
 	switch p := s.Persons[i]; {
-	case p.Code != "" && code == "":
-		return Session{}, ErrCodeNeeded
-	case p.Code != "" && subtle.ConstantTimeCompare([]byte(p.Code), []byte(code)) != 1:
-		return Session{}, ErrWrongCode
-	case p.Code != "":
+	case p.PIN != "" && pin == "":
+		return Session{}, ErrPINNeeded
+	case p.PIN != "" && subtle.ConstantTimeCompare([]byte(p.PIN), []byte(pin)) != 1:
+		return Session{}, ErrWrongPIN
+	case p.PIN != "":
 		return withPerson(s, i, func(p *Person) { p.Device = device }), nil
 	case p.Device != "":
 		return Session{}, ErrNameTaken
 	}
-	return withPerson(s, i, func(p *Person) { p.Device, p.Code = device, newCode }), nil
+	return withPerson(s, i, func(p *Person) { p.Device, p.PIN = device, newPIN }), nil
 }
 
-// GiveCode covers names chosen before codes existed.
-func GiveCode(s Session, device, code string) Session {
+// GivePIN covers names chosen before PINs existed.
+func GivePIN(s Session, device, pin string) Session {
 	for i, p := range s.Persons {
-		if p.Device == device && device != "" && p.Code == "" {
-			return withPerson(s, i, func(p *Person) { p.Code = code })
+		if p.Device == device && device != "" && p.PIN == "" {
+			return withPerson(s, i, func(p *Person) { p.PIN = pin })
 		}
 	}
 	return s
@@ -81,10 +81,10 @@ func Release(s Session, personID int64) (Session, error) {
 	if err != nil {
 		return Session{}, err
 	}
-	return withPerson(s, i, func(p *Person) { p.Device, p.Code = "", "" }), nil
+	return withPerson(s, i, func(p *Person) { p.Device, p.PIN = "", "" }), nil
 }
 
-// Leave keeps the code, so the participant can come back on any phone.
+// Leave keeps the PIN, so the participant can come back on any phone.
 func Leave(s Session, device string) (Session, error) {
 	if s.State != StateOpen {
 		return Session{}, ErrNotOpen
