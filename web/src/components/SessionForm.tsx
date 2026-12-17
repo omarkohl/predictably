@@ -135,7 +135,7 @@ function IconButton({
 }: {
   id: string;
   label: string;
-  icon: "up" | "down" | "remove";
+  icon: "up" | "down" | "trash";
   disabled?: boolean;
   onClick: () => void;
 }) {
@@ -397,7 +397,7 @@ export function SessionForm({
                     <IconButton
                       id={id(p.key, "remove")}
                       label={`Remove ${p.name.trim() === "" ? `person ${String(index + 1)}` : p.name.trim()}`}
-                      icon="remove"
+                      icon="trash"
                       onClick={() => {
                         if (lock === "structure" && p.id !== undefined) {
                           setRemoving(p);
@@ -618,7 +618,7 @@ function QuestionEditor({
             <IconButton
               id={id("remove")}
               label="Remove question"
-              icon="remove"
+              icon="trash"
               disabled={count === 1}
               onClick={() => {
                 if (hasText(q)) {
@@ -745,7 +745,7 @@ function QuestionEditor({
                     <IconButton
                       id={optionID(o, "remove")}
                       label={`Remove option ${String(index + 1)}`}
-                      icon="remove"
+                      icon="trash"
                       disabled={q.options.length <= minOptions}
                       onClick={() => {
                         setOptions((options) => options.filter((x) => x.key !== o.key));

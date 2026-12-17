@@ -29,6 +29,8 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   width, with the session editor beside the state and overview.
 - **Shorter session page after the end**: the read-only questions and persons
   are folded away behind "Show questions and persons".
+- **Trash icon for delete**: the buttons that remove a person, question or
+  option show a trash can instead of an X.
 
 ## [0.1.0] - 2026-11-28
 
