@@ -17,6 +17,8 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   for a minute; hosts already logged in are not affected.
 - **Download a session**: the host can save the answers, predictions and
   scores of a session as JSON or CSV.
+- **Copy the session link**: a "Copy link" button on the session page puts the
+  join link on the clipboard, for example to share it in a chat group.
 
 ### Changed
 
